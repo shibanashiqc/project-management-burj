@@ -55,3 +55,33 @@ docker compose up -d --build
 ```
 
 The API applies migrations and creates the Main Admin on start. Uploaded files are kept in the `uploads` volume.
+
+## App (Android and Windows)
+
+```bash
+cd app
+flutter pub get
+flutter test                                   # unit and widget tests
+flutter run -d windows                         # on a Windows PC
+flutter run -d <android-device>                # phone or emulator
+```
+
+The server address is set on the sign-in screen. To bake a default into a build:
+`flutter build apk --dart-define=API_URL=https://pm.yourcompany.com`.
+
+`API_URL=http://localhost:3000 ADMIN_PASSWORD=... flutter test test/api_contract_test.dart`
+runs the app's data layer against a live backend.
+
+### Release builds
+
+The **App CI and builds** GitHub workflow tests the app, then builds:
+
+- `android-release`: `app-release.apk` (install directly) and `app-release.aab` (Google Play).
+- `windows-release`: `BurjProjectManager-Setup-x.y.z.exe` installer and the portable app folder.
+
+Run it from the Actions tab (it also runs on every change to `app/`). Set the repository variable
+`API_URL` to bake in your server address.
+
+For a Play Store or production APK, add these repository secrets so the APK is signed with your own key:
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Without them the APK is signed with a debug key, which is fine for testing.

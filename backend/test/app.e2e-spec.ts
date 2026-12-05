@@ -130,7 +130,13 @@ describe('Project management API (e2e)', () => {
     it('uploads photos with role rules', async () => {
       const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
       const up = await api().post(`/api/projects/${ids.project}/attachments`).set(as('sup')).field('category', 'BEFORE_PHOTO').field('dailyReportId', ids.report).attach('file', png, { filename: 'before.png', contentType: 'image/png' }).expect(201);
-      await api().get(`/api/attachments/${up.body.id}/download`).set(as('sup')).expect(200);
+      const dl = await api().get(`/api/attachments/${up.body.id}/download`).set(as('sup')).buffer(true).parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      }).expect(200);
+      expect(dl.headers['content-type']).toContain('image/png');
+      expect(Buffer.compare(dl.body as Buffer, png)).toBe(0);
       await api().post(`/api/projects/${ids.project}/attachments`).set(as('sup')).field('category', 'INVOICE').attach('file', png, { filename: 'i.png', contentType: 'image/png' }).expect(403);
       await api().post(`/api/projects/${ids.project}/attachments`).set(as('sup')).field('category', 'PHOTO').attach('file', Buffer.from('x'), { filename: 'a.exe', contentType: 'application/x-msdownload' }).expect(400);
     });
