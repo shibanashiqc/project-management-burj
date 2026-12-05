@@ -9,6 +9,14 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 
+BadgeTone _tone(String type) => switch (type) {
+      'PROJECT_OVERDUE' || 'PAYMENT_OVERDUE' => BadgeTone.critical,
+      'DEADLINE_APPROACHING' || 'MATERIALS_PENDING' || 'PAYMENT_DUE' || 'RETENTION_DUE' => BadgeTone.warning,
+      'PROJECT_STARTING_SOON' => BadgeTone.info,
+      'COMPLETION_CERTIFICATE_PENDING' || 'INVOICE_SUBMISSION_PENDING' => BadgeTone.violet,
+      _ => BadgeTone.neutral,
+    };
+
 IconData _icon(String type) => switch (type) {
       'PROJECT_STARTING_SOON' => Icons.rocket_launch_outlined,
       'DEADLINE_APPROACHING' => Icons.timer_outlined,
@@ -41,47 +49,76 @@ class NotificationsScreen extends ConsumerWidget {
       onRefresh: () async => refresh(),
       actions: [
         if (isAdmin)
-          OutlinedButton(
+          OutlinedButton.icon(
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
             onPressed: () => runAction(context, () async {
               final r = await ref.read(apiProvider).post<Map<String, dynamic>>('/notifications/run-checks');
               refresh();
               if (context.mounted) showSnack(context, '${r['created']} new alert(s)');
             }),
-            child: const Text('Run checks now'),
+            label: const Text('Run checks now'),
           ),
-        OutlinedButton(
+        OutlinedButton.icon(
+          icon: const Icon(Icons.done_all_rounded, size: 18),
           onPressed: () => runAction(context, () async {
             await ref.read(apiProvider).post('/notifications/read-all');
             refresh();
           }),
-          child: const Text('Mark all read'),
+          label: const Text('Mark all read'),
         ),
       ],
       children: [
         async.when(
-          loading: () => const LoadingView(),
+          loading: () => const LoadingView(rows: 5),
           error: (e, _) => ErrorView(e, onRetry: refresh),
-          data: (list) => SectionCard(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: list.isEmpty
-                ? const EmptyState('You are all caught up', icon: Icons.notifications_none)
-                : Column(children: [
-                    for (final n in list)
-                      ListTile(
-                        leading: Icon(_icon(n.type), color: n.read ? AppColors.subdued : AppColors.accent),
-                        title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w400 : FontWeight.w600)),
-                        subtitle: Text('${n.body}\n${fmtDateTime(n.createdAt)}'),
-                        isThreeLine: true,
-                        onTap: () async {
-                          if (!n.read) {
-                            await ref.read(apiProvider).post('/notifications/${n.id}/read');
-                            refresh();
-                          }
-                          if (n.projectId != null && context.mounted) context.go('/projects/${n.projectId}');
-                        },
-                      ),
-                  ]),
-          ),
+          data: (list) {
+            if (list.isEmpty) {
+              return const EmptyState('We will let you know when a deadline, payment or certificate needs attention.',
+                  title: 'You are all caught up', icon: Icons.notifications_none_rounded, tone: BadgeTone.success);
+            }
+            final p = context.pal;
+            return Material(
+              color: p.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: p.border)),
+              child: Column(children: [
+                for (final (i, n) in list.indexed) ...[
+                  if (i > 0) Divider(height: 1, color: p.border),
+                  InkWell(
+                    onTap: () async {
+                      if (!n.read) {
+                        await ref.read(apiProvider).post('/notifications/${n.id}/read');
+                        refresh();
+                      }
+                      if (n.projectId != null && context.mounted) context.go('/projects/${n.projectId}');
+                    },
+                    child: Container(
+                      color: n.read ? null : p.brandSoft.withValues(alpha: context.isDark ? 0.25 : 0.35),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        IconBadge(_icon(n.type), tone: _tone(n.type), size: 38),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Expanded(child: Text(n.title, style: context.tt.titleSmall?.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700))),
+                              Text(fmtDateTime(n.createdAt), style: context.tt.bodySmall),
+                            ]),
+                            const SizedBox(height: 3),
+                            Text(n.body, style: context.tt.bodyMedium?.copyWith(color: p.muted)),
+                          ]),
+                        ),
+                        if (!n.read) ...[
+                          const SizedBox(width: 10),
+                          Container(margin: const EdgeInsets.only(top: 6), width: 8, height: 8, decoration: BoxDecoration(color: p.brand, shape: BoxShape.circle)),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ],
+              ]),
+            );
+          },
         ),
       ],
     );

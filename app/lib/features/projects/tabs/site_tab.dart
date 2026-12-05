@@ -324,8 +324,8 @@ class _Snags extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: s.resolved,
-                    activeColor: AppColors.accent,
-                    title: Text(s.description, style: s.resolved ? const TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.subdued) : null),
+                    activeColor: context.pal.brand,
+                    title: Text(s.description, style: s.resolved ? TextStyle(decoration: TextDecoration.lineThrough, color: context.pal.muted) : null),
                     onChanged: !canWrite
                         ? null
                         : (v) => runAction(context, () async {

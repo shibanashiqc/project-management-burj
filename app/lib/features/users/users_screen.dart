@@ -32,12 +32,20 @@ class UsersScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: SectionCard(
                     title: role == Role.employee ? 'Employees (no sign-in)' : role.label,
+                    icon: switch (role) {
+                      Role.admin => Icons.shield_outlined,
+                      Role.manager => Icons.manage_accounts_outlined,
+                      Role.supervisor => Icons.engineering_outlined,
+                      Role.accounts => Icons.account_balance_outlined,
+                      Role.employee => Icons.groups_outlined,
+                    },
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Column(children: [
                       for (final u in users.where((u) => u.role == role))
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(child: Text(u.name.isEmpty ? '?' : u.name[0].toUpperCase())),
-                          title: Text(u.name),
+                          leading: AppAvatar(u.name.isEmpty ? '?' : u.name, size: 38),
+                          title: Text(u.name, style: Theme.of(context).textTheme.titleSmall),
                           subtitle: Text([u.designation, u.email, u.phone].whereType<String>().join(' · ')),
                           trailing: isAdmin && u.id != me.id
                               ? PopupMenuButton<String>(

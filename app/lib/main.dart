@@ -20,7 +20,10 @@ class BurjApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Burj Project Manager',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
+      themeAnimationDuration: const Duration(milliseconds: 250),
       routerConfig: ref.watch(routerProvider),
     );
   }

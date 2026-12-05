@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/data.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
 
@@ -81,58 +82,105 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(clientsProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
     return PageBody(
       title: 'Clients',
+      subtitle: 'Companies you work for, with TRN and PEPPOL details for invoicing',
       onRefresh: () async => ref.invalidate(clientsProvider),
       actions: [FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(Icons.add, size: 18), label: const Text('New client'))],
       children: [
-        Card(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'Search clients'),
-                onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
-              ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: wide ? 360 : double.infinity,
+            child: TextField(
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'Search clients', isDense: true),
+              onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
             ),
-            const Divider(height: 1),
-            async.when(
-              loading: () => const LoadingView(),
-              error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(clientsProvider)),
-              data: (all) {
-                final list = all.where((c) => _search.isEmpty || c.companyName.toLowerCase().contains(_search)).toList();
-                if (list.isEmpty) return const EmptyState('No clients yet', icon: Icons.business_outlined);
-                return Column(children: [
-                  for (final (i, c) in list.indexed) ...[
-                    if (i > 0) const Divider(height: 1),
-                    ListTile(
-                      title: Text(c.companyName),
-                      subtitle: Text([if (c.trn != null) 'TRN ${c.trn}', c.contactPerson, c.contactNumber, c.email].whereType<String>().join(' · ')),
-                      trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
-                        TextButton(onPressed: () => context.go('/projects'), child: Text('${c.projectCount} projects')),
-                        IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => showClientDialog(context, ref, c)),
-                        if (c.projectCount == 0)
-                          IconButton(
-                            tooltip: 'Delete',
-                            icon: const Icon(Icons.delete_outline, size: 18),
-                            onPressed: () async {
-                              if (await confirm(context, 'Delete client', 'Delete ${c.companyName}?', destructive: true, confirmLabel: 'Delete') && context.mounted) {
-                                await runAction(context, () async {
-                                  await ref.read(apiProvider).delete('/clients/${c.id}');
-                                  ref.invalidate(clientsProvider);
-                                });
-                              }
-                            },
-                          ),
-                      ]),
-                    ),
-                  ],
-                ]);
-              },
-            ),
-          ]),
+          ),
+        ),
+        async.when(
+          loading: () => const LoadingView(rows: 4),
+          error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(clientsProvider)),
+          data: (all) {
+            final list = all.where((c) => _search.isEmpty || c.companyName.toLowerCase().contains(_search)).toList();
+            if (list.isEmpty) {
+              return EmptyState('Add your first client to start creating projects.',
+                  title: 'No clients yet',
+                  icon: Icons.business_outlined,
+                  tone: BadgeTone.brand,
+                  action: FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(Icons.add, size: 18), label: const Text('New client')));
+            }
+            return ResponsiveGrid(minItemWidth: 300, children: [for (final c in list) _ClientCard(c)]);
+          },
         ),
       ],
+    );
+  }
+}
+
+class _ClientCard extends ConsumerWidget {
+  const _ClientCard(this.c);
+  final Client c;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.pal;
+    Widget line(IconData icon, String? text) => text == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Icon(icon, size: 15, color: p.faint),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text, style: context.tt.bodySmall?.copyWith(color: p.text), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+          );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(S.radius), border: Border.all(color: p.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          AppAvatar(c.companyName, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c.companyName, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(c.trn == null ? 'No TRN' : 'TRN ${c.trn}', style: context.tt.bodySmall),
+            ]),
+          ),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_horiz, color: p.muted),
+            onSelected: (v) async {
+              if (v == 'edit') showClientDialog(context, ref, c);
+              if (v == 'delete' &&
+                  await confirm(context, 'Delete client', 'Delete ${c.companyName}?', destructive: true, confirmLabel: 'Delete') &&
+                  context.mounted) {
+                await runAction(context, () async {
+                  await ref.read(apiProvider).delete('/clients/${c.id}');
+                  ref.invalidate(clientsProvider);
+                });
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              if (c.projectCount == 0) const PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
+          ),
+        ]),
+        const SizedBox(height: 8),
+        line(Icons.person_outline, c.contactPerson),
+        line(Icons.call_outlined, c.contactNumber),
+        line(Icons.mail_outline, c.email),
+        if (c.peppolId != null) line(Icons.hub_outlined, 'PEPPOL ${c.peppolId}'),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: p.border),
+        const SizedBox(height: 10),
+        Row(children: [
+          StatusBadge('${c.projectCount} ${c.projectCount == 1 ? 'project' : 'projects'}', tone: c.projectCount > 0 ? BadgeTone.brand : BadgeTone.neutral),
+          const Spacer(),
+          TextButton(onPressed: () => context.go('/projects?search=${Uri.encodeQueryComponent(c.companyName)}'), child: const Text('View projects')),
+        ]),
+      ]),
     );
   }
 }

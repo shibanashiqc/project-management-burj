@@ -43,50 +43,83 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/splash', pageBuilder: (_, s) => _fade(s, const Scaffold(body: Center(child: CircularProgressIndicator())))),
+      GoRoute(path: '/login', pageBuilder: (_, s) => _fade(s, const LoginScreen())),
       ShellRoute(
-        builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
+        pageBuilder: (context, state, child) => NoTransitionPage(child: AppShell(location: state.matchedLocation, child: child)),
         routes: [
-          GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+          GoRoute(path: '/', pageBuilder: (_, s) => _fade(s, const DashboardScreen())),
           GoRoute(
             path: '/projects',
-            builder: (_, s) => ProjectsScreen(initialStatus: s.uri.queryParameters['status']),
+            pageBuilder: (_, s) => _fade(s, ProjectsScreen(initialStatus: s.uri.queryParameters['status'], initialSearch: s.uri.queryParameters['search'])),
             routes: [
-              GoRoute(path: 'new', builder: (_, _) => const ProjectFormScreen()),
-              GoRoute(path: ':id', builder: (_, s) => ProjectDetailScreen(projectId: s.pathParameters['id']!)),
-              GoRoute(path: ':id/edit', builder: (_, s) => ProjectFormScreen(projectId: s.pathParameters['id'])),
+              GoRoute(path: 'new', pageBuilder: (_, s) => _fade(s, const ProjectFormScreen())),
+              GoRoute(path: ':id', pageBuilder: (_, s) => _fade(s, ProjectDetailScreen(projectId: s.pathParameters['id']!))),
+              GoRoute(path: ':id/edit', pageBuilder: (_, s) => _fade(s, ProjectFormScreen(projectId: s.pathParameters['id']))),
             ],
           ),
-          GoRoute(path: '/clients', builder: (_, _) => const ClientsScreen()),
-          GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
+          GoRoute(path: '/clients', pageBuilder: (_, s) => _fade(s, const ClientsScreen())),
+          GoRoute(path: '/users', pageBuilder: (_, s) => _fade(s, const UsersScreen())),
           GoRoute(
             path: '/accounts',
-            builder: (_, _) => const AccountsScreen(),
-            routes: [GoRoute(path: 'invoices/:id', builder: (_, s) => InvoiceDetailScreen(invoiceId: s.pathParameters['id']!))],
+            pageBuilder: (_, s) => _fade(s, const AccountsScreen()),
+            routes: [GoRoute(path: 'invoices/:id', pageBuilder: (_, s) => _fade(s, InvoiceDetailScreen(invoiceId: s.pathParameters['id']!)))],
           ),
-          GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
-          GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          GoRoute(path: '/notifications', pageBuilder: (_, s) => _fade(s, const NotificationsScreen())),
+          GoRoute(path: '/settings', pageBuilder: (_, s) => _fade(s, const SettingsScreen())),
         ],
       ),
     ],
   );
 });
 
+/// Short fade and slide between pages.
+CustomTransitionPage<void> _fade(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+      key: s.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      transitionsBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(curved), child: child),
+        );
+      },
+    );
+
 /// Navigation entries shown for a role.
 class NavItem {
-  const NavItem(this.path, this.label, this.icon);
+  const NavItem(this.path, this.label, this.icon, this.activeIcon, {this.section = 'Workspace'});
   final String path;
   final String label;
   final IconData icon;
+  final IconData activeIcon;
+  final String section;
 }
 
 List<NavItem> navItemsFor(Role role) => [
-      const NavItem('/', 'Dashboard', Icons.space_dashboard_outlined),
-      const NavItem('/projects', 'Projects', Icons.work_outline),
-      if (role.canManageProjects) const NavItem('/clients', 'Clients', Icons.business_outlined),
-      if (role.seesFinance) const NavItem('/accounts', 'Accounts', Icons.receipt_long_outlined),
-      if (role.canManageProjects) const NavItem('/users', 'Team', Icons.groups_outlined),
-      const NavItem('/notifications', 'Alerts', Icons.notifications_outlined),
-      const NavItem('/settings', 'Settings', Icons.settings_outlined),
+      const NavItem('/', 'Dashboard', Icons.grid_view_outlined, Icons.grid_view_rounded),
+      const NavItem('/projects', 'Projects', Icons.folder_outlined, Icons.folder_rounded),
+      if (role.canManageProjects) const NavItem('/clients', 'Clients', Icons.business_outlined, Icons.business_rounded),
+      if (role.seesFinance) const NavItem('/accounts', 'Accounts', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, section: 'Finance'),
+      if (role.canManageProjects) const NavItem('/users', 'Team', Icons.people_alt_outlined, Icons.people_alt_rounded, section: 'Organisation'),
+      const NavItem('/notifications', 'Alerts', Icons.notifications_none_rounded, Icons.notifications_rounded, section: 'Organisation'),
+      const NavItem('/settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded, section: 'Organisation'),
     ];
+
+/// Page title for the top bar.
+String titleFor(String location) {
+  if (location == '/') return 'Dashboard';
+  if (location == '/projects/new') return 'New project';
+  if (location.startsWith('/projects/') && location.endsWith('/edit')) return 'Edit project';
+  if (location.startsWith('/projects/')) return 'Project';
+  if (location.startsWith('/projects')) return 'Projects';
+  if (location.startsWith('/accounts/invoices')) return 'Invoice';
+  if (location.startsWith('/accounts')) return 'Accounts';
+  if (location.startsWith('/clients')) return 'Clients';
+  if (location.startsWith('/users')) return 'Team';
+  if (location.startsWith('/notifications')) return 'Alerts';
+  if (location.startsWith('/settings')) return 'Settings';
+  return '';
+}

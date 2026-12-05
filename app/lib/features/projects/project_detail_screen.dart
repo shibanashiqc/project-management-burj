@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/charts.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
 import 'tabs/files_tab.dart';
@@ -46,27 +47,15 @@ class ProjectDetailScreen extends ConsumerWidget {
         return DefaultTabController(
           length: tabs.length,
           child: Column(children: [
+            _DetailHeader(p, canEdit: role.canManageProjects && p.status != ProjectStatus.archived),
             Material(
-              color: AppColors.surface,
+              color: context.pal.surface,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Row(children: [
-                    IconButton(onPressed: () => context.go('/projects'), icon: const Icon(Icons.arrow_back), tooltip: 'Projects'),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(p.code, style: Theme.of(context).textTheme.bodySmall),
-                        Text(p.name, style: Theme.of(context).textTheme.titleMedium, overflow: TextOverflow.ellipsis),
-                      ]),
-                    ),
-                    StatusBadge.project(p.status),
-                    if (role.canManageProjects && p.status != ProjectStatus.archived)
-                      IconButton(tooltip: 'Edit project', onPressed: () => context.go('/projects/${p.id}/edit'), icon: const Icon(Icons.edit_outlined)),
-                  ]),
+                  padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 700 ? 20 : 4),
+                  child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in tabs) Tab(text: t.$1)]),
                 ),
-                TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in tabs) Tab(text: t.$1)]),
-                const Divider(height: 1),
+                Divider(height: 1, color: context.pal.border),
               ]),
             ),
             Expanded(child: TabBarView(children: [for (final t in tabs) t.$2])),
@@ -92,10 +81,10 @@ class _Overview extends ConsumerWidget {
       children: [
         _LifecycleCard(p),
         ResponsiveGrid(minItemWidth: 160, children: [
-          StatTile(label: 'Progress', value: '${p.progress}%'),
-          StatTile(label: 'Tasks done', value: '${ts['completed'] ?? 0} / ${ts['total'] ?? 0}'),
-          StatTile(label: 'Open snags', value: '${p.openSnags}', color: p.openSnags > 0 ? AppColors.warningFg : null),
-          StatTile(label: 'Due', value: fmtDate(p.expectedCompletionDate), color: p.isOverdue ? AppColors.critical : null),
+          StatTile(label: 'Progress', value: '${p.progress}%', icon: Icons.donut_large_rounded, tone: BadgeTone.brand),
+          StatTile(label: 'Tasks done', value: '${ts['completed'] ?? 0} / ${ts['total'] ?? 0}', icon: Icons.task_alt_rounded, tone: BadgeTone.success),
+          StatTile(label: 'Open snags', value: '${p.openSnags}', icon: Icons.bug_report_outlined, tone: p.openSnags > 0 ? BadgeTone.warning : BadgeTone.neutral),
+          StatTile(label: 'Due', value: fmtDate(p.expectedCompletionDate), icon: Icons.event_outlined, tone: p.isOverdue ? BadgeTone.critical : BadgeTone.info, footnote: p.isOverdue ? 'Overdue' : null),
         ]),
         ResponsiveGrid(minItemWidth: 420, children: [
           SectionCard(
@@ -215,12 +204,12 @@ class _LifecycleCard extends ConsumerWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           for (final (i, s) in steps.indexed) ...[
-            if (i > 0) Expanded(child: Container(height: 2, color: i <= current ? AppColors.accent : AppColors.border)),
+            if (i > 0) Expanded(child: Container(height: 2, color: i <= current ? context.pal.brand : context.pal.border)),
             Column(children: [
               CircleAvatar(
                 radius: 12,
-                backgroundColor: i <= current ? AppColors.accent : AppColors.border,
-                child: i < current ? const Icon(Icons.check, size: 14, color: Colors.white) : Text('${i + 1}', style: TextStyle(fontSize: 11, color: i <= current ? Colors.white : AppColors.subdued)),
+                backgroundColor: i <= current ? context.pal.brand : context.pal.border,
+                child: i < current ? const Icon(Icons.check, size: 14, color: Colors.white) : Text('${i + 1}', style: TextStyle(fontSize: 11, color: i <= current ? Colors.white : context.pal.muted)),
               ),
               const SizedBox(height: 4),
               Text(s, style: Theme.of(context).textTheme.bodySmall),
@@ -242,6 +231,98 @@ class _LifecycleCard extends ConsumerWidget {
           ),
         ],
         if (actions.isNotEmpty) ...[const SizedBox(height: 12), Wrap(spacing: 8, runSpacing: 8, children: actions)],
+      ]),
+    );
+  }
+}
+
+
+class _DetailHeader extends StatelessWidget {
+  const _DetailHeader(this.p, {required this.canEdit});
+  final Project p;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final badges = Wrap(spacing: 6, runSpacing: 6, children: [
+      StatusBadge.project(p.status),
+      StatusBadge.priority(p.priority),
+      if (p.workCategory != null) StatusBadge(p.workCategory!.label, dot: false, tone: BadgeTone.neutral),
+      if (p.isOverdue) const StatusBadge('Overdue', tone: BadgeTone.critical),
+    ]);
+    final edit = canEdit
+        ? OutlinedButton.icon(onPressed: () => context.go('/projects/${p.id}/edit'), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit'))
+        : null;
+
+    if (!wide) {
+      return Container(
+        color: pal.surface,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p.code} · ${p.clientName}', style: context.tt.labelSmall?.copyWith(color: pal.brand), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 4),
+              Text(p.name, style: context.tt.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 8),
+              badges,
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Column(children: [
+            ProgressRing(p.progress, size: 56, stroke: 5),
+            if (canEdit)
+              IconButton(tooltip: 'Edit project', onPressed: () => context.go('/projects/${p.id}/edit'), icon: Icon(Icons.edit_outlined, size: 20, color: pal.muted)),
+          ]),
+        ]),
+      );
+    }
+
+    return Container(
+      color: pal.surface,
+      padding: const EdgeInsets.fromLTRB(32, 20, 32, 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              InkWell(
+                onTap: () => context.go('/projects'),
+                borderRadius: BorderRadius.circular(6),
+                child: Text('Projects', style: context.tt.bodySmall?.copyWith(color: pal.muted)),
+              ),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.chevron_right, size: 14, color: pal.faint)),
+              Text(p.code, style: context.tt.bodySmall?.copyWith(color: pal.text, fontWeight: FontWeight.w600)),
+            ]),
+            const SizedBox(height: 8),
+            Text(p.name, style: context.tt.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 10),
+            Row(children: [
+              badges,
+              const SizedBox(width: 14),
+              Icon(Icons.business_outlined, size: 15, color: pal.muted),
+              const SizedBox(width: 5),
+              Flexible(child: Text(p.clientName, style: context.tt.bodySmall, overflow: TextOverflow.ellipsis)),
+              if (p.supervisorName != null) ...[
+                const SizedBox(width: 14),
+                AppAvatar(p.supervisorName!, size: 20),
+                const SizedBox(width: 6),
+                Text(p.supervisorName!, style: context.tt.bodySmall),
+              ],
+            ]),
+          ]),
+        ),
+        const SizedBox(width: 24),
+        Row(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('Due ${fmtDate(p.expectedCompletionDate)}', style: context.tt.titleSmall?.copyWith(color: p.isOverdue ? pal.danger : null)),
+            Text('${p.openSnags} open snags', style: context.tt.bodySmall),
+          ]),
+          const SizedBox(width: 16),
+          ProgressRing(p.progress, size: 60, stroke: 6),
+          if (edit != null) ...[const SizedBox(width: 20), edit],
+        ]),
       ]),
     );
   }

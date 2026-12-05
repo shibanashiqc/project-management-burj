@@ -224,6 +224,9 @@ describe('Project management API (e2e)', () => {
     it('dashboard reflects role', async () => {
       const admin = await api().get('/api/dashboard').set(as('admin')).expect(200);
       expect(admin.body.finance.totalInvoiced).toBe(10500);
+      expect(admin.body.trend).toHaveLength(6);
+      const thisMonth = admin.body.trend[5];
+      expect(thisMonth.received).toBe(4000);
       const sup = await api().get('/api/dashboard').set(as('sup')).expect(200);
       expect(sup.body.finance).toBeUndefined();
     });

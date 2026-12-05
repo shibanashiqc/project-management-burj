@@ -41,7 +41,7 @@ class _ReviewTabState extends ConsumerState<ReviewTab> {
     Widget check(bool ok, String label) => ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading: Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, color: ok ? AppColors.accent : AppColors.subdued),
+          leading: Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, color: ok ? context.pal.brand : context.pal.muted),
           title: Text(label),
         );
 

@@ -65,7 +65,7 @@ class FinanceTab extends ConsumerWidget {
                   const Divider(),
                   Row(children: [
                     Expanded(child: Text('Actual project profit', style: Theme.of(context).textTheme.titleSmall)),
-                    Text('${m(profit)}  (${s['profitMargin']}%)', style: TextStyle(fontWeight: FontWeight.w700, color: profit >= 0 ? AppColors.successFg : AppColors.critical)),
+                    Text('${m(profit)}  (${s['profitMargin']}%)', style: TextStyle(fontWeight: FontWeight.w700, color: profit >= 0 ? context.pal.success : context.pal.danger)),
                   ]),
                 ]),
               ),

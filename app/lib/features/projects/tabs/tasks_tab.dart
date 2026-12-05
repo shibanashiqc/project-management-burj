@@ -45,7 +45,7 @@ class TasksTab extends ConsumerWidget {
                       if (i > 0) const Divider(height: 1),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(t.isMilestone ? Icons.flag_outlined : Icons.task_alt, color: t.status == TaskStatus.completed ? AppColors.accent : AppColors.subdued),
+                        leading: Icon(t.isMilestone ? Icons.flag_outlined : Icons.task_alt, color: t.status == TaskStatus.completed ? context.pal.brand : context.pal.muted),
                         title: Text(t.title, style: t.status == TaskStatus.completed ? const TextStyle(decoration: TextDecoration.lineThrough) : null),
                         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text([
@@ -53,7 +53,7 @@ class TasksTab extends ConsumerWidget {
                             if (t.dueDate != null) 'Due ${fmtDate(t.dueDate)}',
                           ].join(' · ')),
                           const SizedBox(height: 4),
-                          LinearProgressIndicator(value: t.progress / 100, minHeight: 4, borderRadius: BorderRadius.circular(2), color: AppColors.accent, backgroundColor: AppColors.border),
+                          LinearProgressIndicator(value: t.progress / 100, minHeight: 4, borderRadius: BorderRadius.circular(2), color: context.pal.brand, backgroundColor: context.pal.border),
                         ]),
                         trailing: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           StatusBadge.task(t.status),

@@ -43,9 +43,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.calls, contains('POST /auth/login'));
-    expect(find.text('Hello, Test'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Good (morning|afternoon|evening), Test$')), findsOneWidget);
     expect(find.text('Ongoing'), findsWidgets);
-    expect(find.text('Overdue projects'), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
     expect(find.text('Total invoiced'), findsOneWidget);
   });
 
@@ -83,10 +83,14 @@ void main() {
     expect(find.text('Team'), findsNothing);
   });
 
-  testWidgets('phone layout uses a bottom navigation bar', (tester) async {
+  testWidgets('phone layout uses the mobile tab bar with quick actions', (tester) async {
     await pumpApp(tester, role: 'MANAGER', size: const Size(400, 850));
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byKey(const Key('quick-add')), findsOneWidget);
+    expect(find.text('WORKSPACE'), findsNothing); // no desktop sidebar
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quick actions'), findsOneWidget);
+    expect(find.text('New project'), findsWidgets);
   });
 
   testWidgets('projects list opens the project with its tabs', (tester) async {

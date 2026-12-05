@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
 import '../auth/auth_controller.dart';
@@ -15,11 +16,30 @@ class SettingsScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     return PageBody(
       title: 'Settings',
+      subtitle: 'Company preferences, appearance and your account',
       children: [
+        SectionCard(
+          title: 'Appearance',
+          icon: Icons.palette_outlined,
+          child: Row(children: [
+            Expanded(child: Text('Theme', style: Theme.of(context).textTheme.titleSmall)),
+            SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined, size: 18), label: Text('Dark')),
+                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined, size: 18), label: Text('Auto')),
+              ],
+              selected: {ref.watch(themeModeProvider)},
+              onSelectionChanged: (v) => ref.read(themeModeProvider.notifier).set(v.first),
+            ),
+          ]),
+        ),
         if (user.role == Role.admin) const _CompanySettings(),
         const _ChangePassword(),
         SectionCard(
           title: 'This device',
+          icon: Icons.devices_outlined,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             InfoRow('Signed in as', '${user.name} (${user.role.label})'),
             InfoRow('Server', ref.watch(serverUrlProvider)),
@@ -71,7 +91,9 @@ class _CompanySettingsState extends ConsumerState<_CompanySettings> {
         return Form(
           key: _form,
           child: SectionCard(
-            title: 'Company settings (Main Admin)',
+            title: 'Company settings',
+            subtitle: 'Only the Main Admin can change these',
+            icon: Icons.business_outlined,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FormGrid(children: [
                 LabeledField(label: 'Company name', controller: c['companyName']!, required: true),
