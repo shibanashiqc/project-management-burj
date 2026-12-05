@@ -36,14 +36,36 @@ retention dates and automatic archiving.
 
 ## Backend quick start
 
+Needs Node.js 20+ and PostgreSQL 14+.
+
+**Windows (Command Prompt)**
+```bat
+cd backend
+copy .env.example .env
+:: Make a JWT secret and paste it into .env as JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+:: Edit .env: DATABASE_URL (your PostgreSQL user/password), JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+npm ci
+npx prisma migrate deploy
+npm run seed
+npm run start:dev
+```
+
+**macOS / Linux**
 ```bash
 cd backend
 cp .env.example .env          # set DATABASE_URL, JWT_SECRET, ADMIN_PASSWORD
-npm ci
+npm ci                        # also generates the Prisma client
 npx prisma migrate deploy
 npm run seed                  # creates the Main Admin (SEED_DEMO=true adds demo data)
-npm run start:dev             # http://localhost:3000/api, docs at /api/docs
+npm run start:dev
 ```
+
+The API runs at http://localhost:3000/api and the interactive docs at http://localhost:3000/api/docs.
+`npm run seed` reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. To add demo users and a sample project,
+set `SEED_DEMO=true` in `.env` before seeding (demo users share the admin password).
+
+If `npm run seed` says `@prisma/client` has no exported member, run `npx prisma generate` once and retry.
 
 Tests: `npm test` (unit) and `npm run test:e2e` (needs a PostgreSQL database named `*_test`, see `TEST_DATABASE_URL`).
 

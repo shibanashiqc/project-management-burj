@@ -2,6 +2,7 @@
  * Seeds the Main Admin account and default settings.
  * Set SEED_DEMO=true to also create demo users, a client and a project.
  */
+import 'dotenv/config';
 import { PrismaClient, Role, WorkCategory, Priority } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
