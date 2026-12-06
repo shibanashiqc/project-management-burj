@@ -43,6 +43,18 @@ class AppShell extends ConsumerWidget {
 
 // ---------------------------------------------------------------- Desktop
 
+/// Classic SaaS admin sidebar colours: always dark, in both themes.
+class _Side {
+  static const bg = Color(0xFF0F172A);
+  static const bgDeep = Color(0xFF0B1222);
+  static const text = Color(0xFFE2E8F0);
+  static const muted = Color(0xFF94A3B8);
+  static const faint = Color(0xFF64748B);
+  static const hover = Color(0x14FFFFFF);
+  static const line = Color(0x1FFFFFFF);
+  static const active = Color(0xFF4F46E5);
+}
+
 class _DesktopShell extends ConsumerWidget {
   const _DesktopShell({required this.items, required this.selected, required this.location, required this.user, required this.child});
   final List<NavItem> items;
@@ -53,20 +65,19 @@ class _DesktopShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.pal;
     final collapsed = ref.watch(sidebarCollapsedProvider) || MediaQuery.sizeOf(context).width < 1100;
     return Scaffold(
       body: Row(children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          width: collapsed ? 76 : 252,
-          decoration: BoxDecoration(color: p.sidebar, border: Border(right: BorderSide(color: p.border))),
+          width: collapsed ? 72 : 244,
+          color: _Side.bg,
           child: _Sidebar(items: items, selected: selected, collapsed: collapsed, user: user),
         ),
         Expanded(
           child: Column(children: [
-            _TopBar(location: location),
+            _TopBar(location: location, items: items, selected: selected),
             Expanded(child: child),
           ]),
         ),
@@ -84,18 +95,21 @@ class _Sidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
     final company = ref.watch(settingsProvider).value?.companyName ?? 'Burj Sydney';
     final navChildren = <Widget>[];
     String? lastSection;
     for (final (i, item) in items.indexed) {
       if (item.section != lastSection) {
-        if (lastSection != null) navChildren.add(const SizedBox(height: 14));
+        if (lastSection != null) navChildren.add(const SizedBox(height: 18));
         if (!collapsed) {
-          navChildren.add(Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 6), child: Text(item.section.toUpperCase(), style: context.tt.labelSmall)));
+          navChildren.add(Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Text(item.section.toUpperCase(), style: const TextStyle(color: _Side.faint, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
+          ));
         } else if (lastSection != null) {
-          navChildren.add(Divider(indent: 12, endIndent: 12, color: p.border));
+          navChildren.add(const Divider(indent: 14, endIndent: 14, color: _Side.line, height: 1));
+          navChildren.add(const SizedBox(height: 10));
         }
         lastSection = item.section;
       }
@@ -103,46 +117,43 @@ class _Sidebar extends ConsumerWidget {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        height: 64,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: collapsed ? 22 : 18),
-          child: Row(children: [
-            const BrandMark(),
-            if (!collapsed) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(company, style: context.tt.titleSmall, overflow: TextOverflow.ellipsis),
-                  Text('Project Manager', style: context.tt.bodySmall?.copyWith(fontSize: 11.5)),
-                ]),
-              ),
-            ],
-          ]),
-        ),
+      Container(
+        height: 60,
+        color: _Side.bgDeep,
+        padding: EdgeInsets.symmetric(horizontal: collapsed ? 18 : 16),
+        child: Row(children: [
+          const BrandMark(size: 34),
+          if (!collapsed) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(company, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                const Text('Project Manager', style: TextStyle(color: _Side.muted, fontSize: 11.5)),
+              ]),
+            ),
+          ],
+        ]),
       ),
-      Expanded(
-        child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: navChildren),
-      ),
-      Divider(height: 1, color: p.border),
-      Padding(
-        padding: const EdgeInsets.all(12),
+      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(10, 18, 10, 8), children: navChildren)),
+      const Divider(height: 1, color: _Side.line),
+      Container(
+        color: _Side.bgDeep,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: collapsed
-            ? Column(children: [
-                IconButton(tooltip: 'Expand sidebar', onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(), icon: const Icon(Icons.keyboard_double_arrow_right_rounded)),
-                const SizedBox(height: 6),
-                Tooltip(message: '${user.name} · ${user.role.label}', child: AppAvatar(user.name, size: 34)),
-              ])
+            ? IconButton(
+                tooltip: 'Expand sidebar',
+                onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(),
+                icon: const Icon(Icons.keyboard_double_arrow_right_rounded, color: _Side.muted),
+              )
             : Row(children: [
-                AppAvatar(user.name, size: 36),
+                const Icon(Icons.help_outline_rounded, size: 18, color: _Side.muted),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(user.name, style: context.tt.titleSmall, overflow: TextOverflow.ellipsis),
-                    Text(user.role.label, style: context.tt.bodySmall, overflow: TextOverflow.ellipsis),
-                  ]),
+                const Expanded(child: Text('v1.0 · Help & support', style: TextStyle(color: _Side.muted, fontSize: 12.5))),
+                IconButton(
+                  tooltip: 'Collapse sidebar',
+                  onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(),
+                  icon: const Icon(Icons.keyboard_double_arrow_left_rounded, size: 20, color: _Side.muted),
                 ),
-                IconButton(tooltip: 'Collapse sidebar', onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(), icon: const Icon(Icons.keyboard_double_arrow_left_rounded, size: 20)),
               ]),
       ),
     ]);
@@ -163,10 +174,9 @@ class _NavTileState extends State<_NavTile> {
   bool _hover = false;
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
     final active = widget.active;
-    final fg = active ? p.brand : (_hover ? p.text : p.muted);
-    final icon = Icon(active ? widget.item.activeIcon : widget.item.icon, size: 20, color: fg);
+    final fg = active ? Colors.white : (_hover ? _Side.text : _Side.muted);
+    final icon = Icon(active ? widget.item.activeIcon : widget.item.icon, size: 19, color: fg);
     final tile = MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -175,22 +185,23 @@ class _NavTileState extends State<_NavTile> {
         onTap: () => context.go(widget.item.path),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          margin: const EdgeInsets.symmetric(vertical: 2),
-          height: 40,
-          padding: EdgeInsets.symmetric(horizontal: widget.collapsed ? 0 : 10),
+          margin: const EdgeInsets.symmetric(vertical: 1.5),
+          height: 38,
+          padding: EdgeInsets.symmetric(horizontal: widget.collapsed ? 0 : 12),
           decoration: BoxDecoration(
-            color: active ? p.brandSoft : (_hover ? p.neutralSoft : Colors.transparent),
-            borderRadius: BorderRadius.circular(9),
+            color: active ? _Side.active : (_hover ? _Side.hover : Colors.transparent),
+            borderRadius: BorderRadius.circular(7),
+            boxShadow: active ? [BoxShadow(color: _Side.active.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2))] : null,
           ),
           child: Row(mainAxisAlignment: widget.collapsed ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-            widget.badge > 0 && widget.collapsed ? Badge(label: Text('${widget.badge}'), backgroundColor: p.danger, child: icon) : icon,
+            widget.badge > 0 && widget.collapsed ? Badge(label: Text('${widget.badge}'), backgroundColor: const Color(0xFFEF4444), child: icon) : icon,
             if (!widget.collapsed) ...[
               const SizedBox(width: 12),
-              Expanded(child: Text(widget.item.label, style: context.tt.labelLarge?.copyWith(color: active ? p.brand : p.text, fontWeight: active ? FontWeight.w600 : FontWeight.w500))),
+              Expanded(child: Text(widget.item.label, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: active ? FontWeight.w600 : FontWeight.w500))),
               if (widget.badge > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(color: p.danger, borderRadius: BorderRadius.circular(999)),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                  decoration: BoxDecoration(color: active ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFEF4444), borderRadius: BorderRadius.circular(999)),
                   child: Text('${widget.badge}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
             ],
@@ -202,26 +213,44 @@ class _NavTileState extends State<_NavTile> {
   }
 }
 
+/// Breadcrumb trail for the current location, e.g. Home › Projects › Project.
+List<String> _crumbs(String location, List<NavItem> items, int selected) {
+  if (location == '/') return const ['Home', 'Dashboard'];
+  final section = items[selected].label;
+  final title = titleFor(location);
+  return ['Home', section, if (title != section) title];
+}
+
 class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.location});
+  const _TopBar({required this.location, required this.items, required this.selected});
   final String location;
+  final List<NavItem> items;
+  final int selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
+    final crumbs = _crumbs(location, items, selected);
     return Container(
-      height: 64,
+      height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.border))),
       child: Row(children: [
-        Text(titleFor(location), style: context.tt.titleLarge),
+        Icon(Icons.home_outlined, size: 17, color: p.faint),
+        const SizedBox(width: 8),
+        for (final (i, c) in crumbs.indexed) ...[
+          if (i > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.chevron_right_rounded, size: 16, color: p.faint)),
+          i == 0
+              ? InkWell(onTap: () => context.go('/'), child: Text(c, style: context.tt.bodyMedium?.copyWith(color: p.muted)))
+              : Text(c, style: i == crumbs.length - 1 ? context.tt.bodyMedium?.copyWith(color: p.text, fontWeight: FontWeight.w600) : context.tt.bodyMedium?.copyWith(color: p.muted)),
+        ],
         const Spacer(),
-        SizedBox(width: 300, child: _SearchBox()),
-        const SizedBox(width: 12),
+        SizedBox(width: 320, child: _SearchBox()),
+        const SizedBox(width: 8),
         _ThemeButton(),
         _BellButton(unread: unread),
-        const SizedBox(width: 4),
+        Container(width: 1, height: 28, margin: const EdgeInsets.symmetric(horizontal: 10), color: p.border),
         _AccountMenu(),
       ]),
     );
@@ -327,7 +356,21 @@ class _AccountMenu extends ConsumerWidget {
         const PopupMenuItem(value: 'settings', child: ListTile(dense: true, leading: Icon(Icons.settings_outlined, size: 18), title: Text('Settings'))),
         const PopupMenuItem(value: 'logout', child: ListTile(dense: true, leading: Icon(Icons.logout_rounded, size: 18), title: Text('Sign out'))),
       ],
-      child: Padding(padding: const EdgeInsets.all(4), child: AppAvatar(user.name, size: 34)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          AppAvatar(user.name, size: 32),
+          if (isDesktopLayout(context)) ...[
+            const SizedBox(width: 10),
+            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(user.name, style: context.tt.titleSmall?.copyWith(fontSize: 13)),
+              Text(user.role.label, style: context.tt.bodySmall?.copyWith(fontSize: 11.5)),
+            ]),
+            const SizedBox(width: 6),
+            Icon(Icons.expand_more_rounded, size: 18, color: context.pal.muted),
+          ],
+        ]),
+      ),
     );
   }
 }

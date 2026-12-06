@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +86,47 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       onChanged: _onSearch,
     );
 
+    final statuses = <ProjectStatus?>[null, ...ProjectStatus.values];
+    final tableHeader = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TableTabs(
+        labels: [for (final s in statuses) s?.label ?? 'All active'],
+        selected: statuses.indexWhere((s) => s?.api == _status),
+        onSelect: (i) => setState(() => _status = statuses[i]?.api),
+      ),
+      Divider(height: 1, color: p.border),
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Expanded(child: search),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: () {
+              _searchCtrl.clear();
+              setState(() {
+                _search = '';
+                _status = null;
+              });
+            },
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+            label: const Text('Reset filters'),
+          ),
+        ]),
+      ),
+    ]);
+
     Widget results(List<Project> list) {
+      if (list.isEmpty && wide) {
+        return Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: p.border)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tableHeader,
+            Divider(height: 1, color: p.border),
+            const EmptyState('Try a different search or status filter.', title: 'No projects found', icon: Icons.work_outline, tone: BadgeTone.brand),
+          ]),
+        );
+      }
       if (list.isEmpty) {
         return EmptyState(
           _search.isEmpty ? 'Projects you create or are assigned to will show up here.' : 'Try a different search or status filter.',
@@ -97,7 +138,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               : null,
         );
       }
-      return wide ? _ProjectsTable(list) : Column(children: [for (final x in list) ProjectTile(x)]);
+      return wide ? _ProjectsTable(list, header: tableHeader) : Column(children: [for (final x in list) ProjectTile(x)]);
     }
 
     final body = async.when(
@@ -111,20 +152,18 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       subtitle: wide ? 'Plan, assign and track every job from quotation to handover' : null,
       onRefresh: () async => ref.invalidate(projectsProvider(filter)),
       actions: [
+        if (wide && async.hasValue)
+          OutlinedButton.icon(
+            onPressed: () => _exportCsv(context, async.value!),
+            icon: const Icon(Icons.file_download_outlined, size: 18),
+            label: const Text('Export'),
+          ),
         if (role.canManageProjects)
           FilledButton.icon(onPressed: () => context.go('/projects/new'), icon: const Icon(Icons.add, size: 18), label: const Text('New project')),
       ],
       children: wide
           ? [
-              Container(
-                decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(S.radius), border: Border.all(color: p.border)),
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Expanded(child: chips),
-                  const SizedBox(width: 12),
-                  SizedBox(width: 320, child: search),
-                ]),
-              ),
+              if (async.value case final list? when list.isNotEmpty) _SummaryStrip(list),
               body,
             ]
           : [search, chips, body],
@@ -132,15 +171,77 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   }
 }
 
-class _ProjectsTable extends StatelessWidget {
-  const _ProjectsTable(this.list);
+void _exportCsv(BuildContext context, List<Project> list) {
+  String q(Object? v) => '"${(v ?? '').toString().replaceAll('"', '""')}"';
+  final lines = [
+    ['Code', 'Project', 'Client', 'Supervisor', 'Status', 'Priority', 'Progress %', 'Due'].map(q).join(','),
+    for (final x in list)
+      [x.code, x.name, x.clientName, x.supervisorName, x.status.label, x.priority.label, x.progress, x.expectedCompletionDate == null ? null : apiDate(x.expectedCompletionDate!)].map(q).join(','),
+  ];
+  Clipboard.setData(ClipboardData(text: lines.join('\n')));
+  showSnack(context, '${list.length} projects copied as CSV. Paste into Excel.');
+}
+
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip(this.list);
   final List<Project> list;
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final overdue = list.where((x) => x.isOverdue).length;
+    final ongoing = list.where((x) => x.status == ProjectStatus.ongoing).length;
+    final avg = list.isEmpty ? 0 : (list.fold<int>(0, (a, x) => a + x.progress) / list.length).round();
+    Widget item(String label, String value, IconData icon, BadgeTone tone, {bool last = false}) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(border: last ? null : Border(right: BorderSide(color: p.border))),
+            child: Row(children: [
+              IconBadge(icon, tone: tone, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(value, style: context.tt.titleLarge),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(S.radius), border: Border.all(color: p.border)),
+      child: Row(children: [
+        item('Projects in view', '${list.length}', Icons.folder_outlined, BadgeTone.brand),
+        item('Ongoing', '$ongoing', Icons.construction_outlined, BadgeTone.info),
+        item('Overdue', '$overdue', Icons.warning_amber_rounded, overdue > 0 ? BadgeTone.critical : BadgeTone.neutral),
+        item('Average progress', '$avg%', Icons.donut_large_rounded, BadgeTone.success, last: true),
+      ]),
+    );
+  }
+}
+
+class _ProjectsTable extends StatelessWidget {
+  const _ProjectsTable(this.list, {this.header});
+  final List<Project> list;
+  final Widget? header;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
     return DataTableCard(
+      header: header,
+      selectable: true,
+      itemLabel: 'projects',
+      bulkActions: (sel, clear) => [
+        OutlinedButton.icon(
+          onPressed: () {
+            _exportCsv(context, [for (final i in sel) list[i]]);
+            clear();
+          },
+          icon: const Icon(Icons.file_download_outlined, size: 17),
+          label: const Text('Export selected'),
+        ),
+      ],
       columns: const [
-        TableCol('Project', flex: 4),
+        TableCol('Project', flex: 5),
         TableCol('Client', flex: 3),
         TableCol('Supervisor', flex: 3),
         TableCol('Status', flex: 2),

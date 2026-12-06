@@ -59,12 +59,47 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       },
     );
 
+    final statuses = <PaymentStatus?>[null, ...PaymentStatus.values];
+    final tableHeader = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 0),
+        child: Row(children: [
+          Text('Invoices', style: context.tt.titleMedium),
+          const Spacer(),
+          SizedBox(width: 300, child: search),
+        ]),
+      ),
+      TableTabs(
+        labels: [for (final s in statuses) s?.label ?? 'All invoices'],
+        selected: statuses.indexWhere((s) => s?.api == _status),
+        onSelect: (i) => setState(() => _status = statuses[i]?.api),
+      ),
+    ]);
+
     Widget invoiceList(List<Invoice> list) {
+      if (list.isEmpty && wide) {
+        return Material(
+          color: pal.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: pal.border)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tableHeader,
+            Divider(height: 1, color: pal.border),
+            const EmptyState('Try another status or search.', title: 'No invoices found', icon: Icons.receipt_long_outlined, tone: BadgeTone.brand),
+          ]),
+        );
+      }
       if (list.isEmpty) {
         return const EmptyState('Invoices you raise against projects will appear here.', title: 'No invoices found', icon: Icons.receipt_long_outlined, tone: BadgeTone.brand);
       }
       if (wide) {
         return DataTableCard(
+          header: tableHeader,
+          selectable: true,
+          itemLabel: 'invoices',
+          bulkActions: (sel, clear) => [
+            Text('Outstanding ${m([for (final i in sel) list[i].outstanding].fold<double>(0, (a, b) => a + b))}', style: context.tt.bodyMedium),
+          ],
           columns: const [
             TableCol('Invoice', flex: 3),
             TableCol('Client / project', flex: 4),
@@ -86,10 +121,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 Text(m(i.totalAmount), style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
                 Text(m(i.outstanding),
                     style: TextStyle(fontWeight: FontWeight.w600, color: i.outstanding > 0 ? pal.text : pal.success, fontFeatures: const [FontFeature.tabularFigures()])),
-                Wrap(spacing: 6, children: [
-                  if (i.isOverdue) const StatusBadge('Overdue', tone: BadgeTone.critical),
-                  StatusBadge.payment(i.paymentStatus),
-                ]),
+                i.isOverdue ? const StatusBadge('Overdue', tone: BadgeTone.critical) : StatusBadge.payment(i.paymentStatus),
               ],
           ],
         );
@@ -162,18 +194,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
             ]);
           },
         ),
-        if (wide)
-          Container(
-            decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(S.radius), border: Border.all(color: pal.border)),
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Padding(padding: const EdgeInsets.only(left: 4, right: 16), child: Text('Invoices', style: context.tt.titleMedium)),
-              Expanded(child: chips),
-              const SizedBox(width: 12),
-              SizedBox(width: 300, child: search),
-            ]),
-          )
-        else ...[
+        if (!wide) ...[
           Padding(padding: const EdgeInsets.only(left: 4, top: 6), child: Text('Invoices', style: context.tt.titleLarge)),
           search,
           chips,

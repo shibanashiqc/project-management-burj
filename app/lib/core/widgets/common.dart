@@ -134,7 +134,7 @@ class PageBody extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final wide = w >= 700;
     final list = ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, wide ? 28 : 16, wide ? 32 : 16, w < 900 ? 120 : 40),
+      padding: EdgeInsets.fromLTRB(wide ? 28 : 16, wide ? 24 : 16, wide ? 28 : 16, w < 900 ? 120 : 40),
       children: [
         Center(
           child: ConstrainedBox(
@@ -153,7 +153,7 @@ class PageBody extends StatelessWidget {
                         Row(mainAxisSize: MainAxisSize.min, children: [
                           if (leading != null) ...[leading!, const SizedBox(width: 12)],
                           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                            Text(title!, style: context.tt.headlineMedium),
+                            Text(title!, style: context.tt.headlineSmall),
                             if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: context.tt.bodyMedium?.copyWith(color: context.pal.muted))),
                           ]),
                         ]),
@@ -415,45 +415,208 @@ class TableCol {
 }
 
 /// Clean data table with a header row and hoverable, tappable rows.
-class DataTableCard extends StatelessWidget {
-  const DataTableCard({super.key, required this.columns, required this.rows, this.onRowTap, this.header, this.empty});
+class DataTableCard extends StatefulWidget {
+  const DataTableCard({
+    super.key,
+    required this.columns,
+    required this.rows,
+    this.onRowTap,
+    this.header,
+    this.empty,
+    this.selectable = false,
+    this.bulkActions,
+    this.pageSize = 10,
+    this.itemLabel = 'items',
+  });
   final List<TableCol> columns;
   final List<List<Widget>> rows;
   final void Function(int index)? onRowTap;
   final Widget? header;
   final Widget? empty;
 
+  /// Shows a checkbox column; [bulkActions] builds the toolbar for the selection.
+  final bool selectable;
+  final List<Widget> Function(Set<int> selected, VoidCallback clear)? bulkActions;
+  final int pageSize;
+  final String itemLabel;
+
+  @override
+  State<DataTableCard> createState() => _DataTableCardState();
+}
+
+class _DataTableCardState extends State<DataTableCard> {
+  final _selected = <int>{};
+  int _page = 0;
+
+  @override
+  void didUpdateWidget(covariant DataTableCard old) {
+    super.didUpdateWidget(old);
+    if (old.rows.length != widget.rows.length) {
+      _selected.removeWhere((i) => i >= widget.rows.length);
+      if (_page * widget.pageSize >= widget.rows.length) _page = 0;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final cols = widget.columns;
+    final total = widget.rows.length;
+    final pages = (total / widget.pageSize).ceil().clamp(1, 1 << 30);
+    final start = _page * widget.pageSize;
+    final end = (start + widget.pageSize).clamp(0, total);
+    final pageIdx = [for (var i = start; i < end; i++) i];
+    final allOnPage = pageIdx.isNotEmpty && pageIdx.every(_selected.contains);
+
     Widget cell(TableCol c, Widget child) => Expanded(
           flex: c.flex,
           child: Align(alignment: c.align == TextAlign.right ? Alignment.centerRight : Alignment.centerLeft, child: child),
         );
+    Widget check(bool? v, ValueChanged<bool?> onChanged) => SizedBox(
+          width: 36,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(width: 20, height: 20, child: Checkbox(value: v, tristate: v == null, onChanged: onChanged, visualDensity: VisualDensity.compact)),
+          ),
+        );
+
+    final headerRow = _selected.isNotEmpty && widget.bulkActions != null
+        ? Container(
+            key: const ValueKey('bulk'),
+            color: p.brandSoft,
+            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 6),
+            child: Row(children: [
+              check(allOnPage ? true : null, (_) => setState(_selected.clear)),
+              Text('${_selected.length} selected', style: context.tt.titleSmall?.copyWith(color: p.brand)),
+              const SizedBox(width: 16),
+              ...widget.bulkActions!(Set.of(_selected), () => setState(_selected.clear)),
+              const Spacer(),
+              TextButton(onPressed: () => setState(_selected.clear), child: const Text('Clear selection')),
+            ]),
+          )
+        : Container(
+            key: const ValueKey('head'),
+            color: p.surfaceAlt,
+            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 11),
+            child: Row(children: [
+              if (widget.selectable)
+                check(allOnPage, (v) => setState(() => v == true ? _selected.addAll(pageIdx) : _selected.removeAll(pageIdx))),
+              for (final c in cols) cell(c, Text(c.label.toUpperCase(), style: context.tt.labelSmall?.copyWith(letterSpacing: 0.6))),
+            ]),
+          );
+
     return Material(
       color: p.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: p.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ?header,
-        Container(
-          color: p.surfaceAlt,
-          padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 10),
-          child: Row(children: [for (final c in columns) cell(c, Text(c.label.toUpperCase(), style: context.tt.labelSmall))]),
-        ),
+        if (widget.header != null) ...[widget.header!, Divider(height: 1, color: p.border)],
+        AnimatedSwitcher(duration: const Duration(milliseconds: 150), child: headerRow),
         Divider(height: 1, color: p.border),
-        if (rows.isEmpty) empty ?? const EmptyState('Nothing to show yet'),
-        for (final (i, r) in rows.indexed) ...[
-          if (i > 0) Divider(height: 1, color: p.border),
-          InkWell(
-            onTap: onRowTap == null ? null : () => onRowTap!(i),
-            hoverColor: p.brandSoft.withValues(alpha: context.isDark ? 0.35 : 0.5),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 12),
-              child: Row(children: [for (final (j, c) in columns.indexed) cell(c, r[j])]),
+        if (total == 0) widget.empty ?? const EmptyState('Nothing to show yet'),
+        for (final (k, i) in pageIdx.indexed) ...[
+          if (k > 0) Divider(height: 1, color: p.border),
+          Material(
+            color: _selected.contains(i) ? p.brandSoft.withValues(alpha: context.isDark ? 0.25 : 0.4) : Colors.transparent,
+            child: InkWell(
+              onTap: widget.onRowTap == null ? null : () => widget.onRowTap!(i),
+              hoverColor: p.surfaceAlt,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 10),
+                child: Row(children: [
+                  if (widget.selectable) check(_selected.contains(i), (v) => setState(() => v == true ? _selected.add(i) : _selected.remove(i))),
+                  for (final (j, c) in cols.indexed) cell(c, widget.rows[i][j]),
+                ]),
+              ),
             ),
           ),
         ],
+        if (total > 0) ...[
+          Divider(height: 1, color: p.border),
+          Container(
+            color: p.surfaceAlt,
+            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 8),
+            child: Row(children: [
+              Text('Showing ${start + 1}–$end of $total ${widget.itemLabel}', style: context.tt.bodySmall),
+              const Spacer(),
+              _PageButton(icon: Icons.chevron_left_rounded, onTap: _page > 0 ? () => setState(() => _page--) : null),
+              for (var n = 0; n < pages; n++)
+                if (pages <= 7 || n == 0 || n == pages - 1 || (n - _page).abs() <= 1)
+                  _PageButton(label: '${n + 1}', active: n == _page, onTap: () => setState(() => _page = n)),
+              _PageButton(icon: Icons.chevron_right_rounded, onTap: _page < pages - 1 ? () => setState(() => _page++) : null),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _PageButton extends StatelessWidget {
+  const _PageButton({this.icon, this.label, this.active = false, this.onTap});
+  final IconData? icon;
+  final String? label;
+  final bool active;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Material(
+        color: active ? p.brand : p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6), side: BorderSide(color: active ? p.brand : p.border)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onTap,
+          child: SizedBox(
+            width: 30,
+            height: 28,
+            child: Center(
+              child: icon != null
+                  ? Icon(icon, size: 18, color: onTap == null ? p.faint : p.text)
+                  : Text(label!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: active ? p.onBrand : p.text)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Underlined tabs used at the top of a table card (classic admin style).
+class TableTabs extends StatelessWidget {
+  const TableTabs({super.key, required this.labels, required this.selected, required this.onSelect, this.counts});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final List<int?>? counts;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(children: [
+        for (final (i, l) in labels.indexed)
+          InkWell(
+            onTap: () => onSelect(i),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i == selected ? p.brand : Colors.transparent, width: 2))),
+              child: Row(children: [
+                Text(l, style: TextStyle(fontSize: 13.5, fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500, color: i == selected ? p.text : p.muted)),
+                if (counts?[i] != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: i == selected ? p.brandSoft : p.neutralSoft, borderRadius: BorderRadius.circular(99)),
+                    child: Text('${counts![i]}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: i == selected ? p.brand : p.muted)),
+                  ),
+                ],
+              ]),
+            ),
+          ),
       ]),
     );
   }
