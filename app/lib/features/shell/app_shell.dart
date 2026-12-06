@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -43,16 +44,13 @@ class AppShell extends ConsumerWidget {
 
 // ---------------------------------------------------------------- Desktop
 
-/// Classic SaaS admin sidebar colours: always dark, in both themes.
-class _Side {
-  static const bg = Color(0xFF0F172A);
-  static const bgDeep = Color(0xFF0B1222);
-  static const text = Color(0xFFE2E8F0);
-  static const muted = Color(0xFF94A3B8);
-  static const faint = Color(0xFF64748B);
-  static const hover = Color(0x14FFFFFF);
-  static const line = Color(0x1FFFFFFF);
-  static const active = Color(0xFF4F46E5);
+/// Polaris-style admin chrome: dark top bar across the window, grey nav column.
+class _Chrome {
+  static const bar = Color(0xFF1A1A1A);
+  static const barField = Color(0xFF303030);
+  static const barFieldBorder = Color(0xFF4A4A4A);
+  static const barText = Color(0xFFE3E3E3);
+  static const barMuted = Color(0xFFB5B5B5);
 }
 
 class _DesktopShell extends ConsumerWidget {
@@ -65,20 +63,27 @@ class _DesktopShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.pal;
     final collapsed = ref.watch(sidebarCollapsedProvider) || MediaQuery.sizeOf(context).width < 1100;
     return Scaffold(
-      body: Row(children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: collapsed ? 72 : 244,
-          color: _Side.bg,
-          child: _Sidebar(items: items, selected: selected, collapsed: collapsed, user: user),
-        ),
+      backgroundColor: _Chrome.bar,
+      body: Column(children: [
+        const _TopBar(),
         Expanded(
-          child: Column(children: [
-            _TopBar(location: location, items: items, selected: selected),
-            Expanded(child: child),
+          child: Row(children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              width: collapsed ? 64 : 240,
+              color: p.sidebar,
+              child: _Sidebar(items: items, selected: selected, collapsed: collapsed),
+            ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(topLeft: Radius.circular(12)),
+                child: ColoredBox(color: p.bg, child: child),
+              ),
+            ),
           ]),
         ),
       ]),
@@ -87,171 +92,159 @@ class _DesktopShell extends ConsumerWidget {
 }
 
 class _Sidebar extends ConsumerWidget {
-  const _Sidebar({required this.items, required this.selected, required this.collapsed, required this.user});
+  const _Sidebar({required this.items, required this.selected, required this.collapsed});
   final List<NavItem> items;
   final int selected;
   final bool collapsed;
-  final AppUser user;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
-    final company = ref.watch(settingsProvider).value?.companyName ?? 'Burj Sydney';
-    final navChildren = <Widget>[];
+    Widget tile(int i) => _NavTile(item: items[i], active: i == selected, collapsed: collapsed, badge: items[i].path == '/notifications' ? unread : 0);
+    final settingsIdx = items.indexWhere((i) => i.path == '/settings');
+    final main = <Widget>[];
     String? lastSection;
-    for (final (i, item) in items.indexed) {
+    for (var i = 0; i < items.length; i++) {
+      if (i == settingsIdx) continue;
+      final item = items[i];
       if (item.section != lastSection) {
-        if (lastSection != null) navChildren.add(const SizedBox(height: 18));
-        if (!collapsed) {
-          navChildren.add(Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Text(item.section.toUpperCase(), style: const TextStyle(color: _Side.faint, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
-          ));
-        } else if (lastSection != null) {
-          navChildren.add(const Divider(indent: 14, endIndent: 14, color: _Side.line, height: 1));
-          navChildren.add(const SizedBox(height: 10));
+        if (lastSection != null) {
+          main.add(const SizedBox(height: 16));
+          if (!collapsed) {
+            main.add(Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+              child: Text(item.section, style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+            ));
+          }
         }
         lastSection = item.section;
       }
-      navChildren.add(_NavTile(item: item, active: i == selected, collapsed: collapsed, badge: item.path == '/notifications' ? unread : 0));
+      main.add(tile(i));
     }
-
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        height: 60,
-        color: _Side.bgDeep,
-        padding: EdgeInsets.symmetric(horizontal: collapsed ? 18 : 16),
-        child: Row(children: [
-          const BrandMark(size: 34),
-          if (!collapsed) ...[
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(company, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
-                const Text('Project Manager', style: TextStyle(color: _Side.muted, fontSize: 11.5)),
-              ]),
-            ),
-          ],
+      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(8, 12, 8, 8), children: main)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (settingsIdx >= 0) tile(settingsIdx),
+          _NavButton(
+            icon: collapsed ? LucideIcons.panelLeftOpen : LucideIcons.panelLeftClose,
+            label: 'Collapse menu',
+            collapsed: collapsed,
+            onTap: () => ref.read(sidebarCollapsedProvider.notifier).toggle(),
+          ),
         ]),
-      ),
-      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(10, 18, 10, 8), children: navChildren)),
-      const Divider(height: 1, color: _Side.line),
-      Container(
-        color: _Side.bgDeep,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: collapsed
-            ? IconButton(
-                tooltip: 'Expand sidebar',
-                onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(),
-                icon: const Icon(Icons.keyboard_double_arrow_right_rounded, color: _Side.muted),
-              )
-            : Row(children: [
-                const Icon(Icons.help_outline_rounded, size: 18, color: _Side.muted),
-                const SizedBox(width: 10),
-                const Expanded(child: Text('v1.0 · Help & support', style: TextStyle(color: _Side.muted, fontSize: 12.5))),
-                IconButton(
-                  tooltip: 'Collapse sidebar',
-                  onPressed: () => ref.read(sidebarCollapsedProvider.notifier).toggle(),
-                  icon: const Icon(Icons.keyboard_double_arrow_left_rounded, size: 20, color: _Side.muted),
-                ),
-              ]),
       ),
     ]);
   }
 }
 
-class _NavTile extends StatefulWidget {
+class _NavTile extends StatelessWidget {
   const _NavTile({required this.item, required this.active, required this.collapsed, this.badge = 0});
   final NavItem item;
   final bool active;
   final bool collapsed;
   final int badge;
   @override
-  State<_NavTile> createState() => _NavTileState();
+  Widget build(BuildContext context) => _NavButton(
+        icon: item.icon,
+        label: item.label,
+        active: active,
+        collapsed: collapsed,
+        badge: badge,
+        onTap: () => context.go(item.path),
+      );
 }
 
-class _NavTileState extends State<_NavTile> {
+class _NavButton extends StatefulWidget {
+  const _NavButton({required this.icon, required this.label, required this.onTap, required this.collapsed, this.active = false, this.badge = 0});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool collapsed, active;
+  final int badge;
+  @override
+  State<_NavButton> createState() => _NavButtonState();
+}
+
+class _NavButtonState extends State<_NavButton> {
   bool _hover = false;
   @override
   Widget build(BuildContext context) {
+    final p = context.pal;
     final active = widget.active;
-    final fg = active ? Colors.white : (_hover ? _Side.text : _Side.muted);
-    final icon = Icon(active ? widget.item.activeIcon : widget.item.icon, size: 19, color: fg);
+    final icon = Icon(widget.icon, size: 18, color: active ? p.text : p.muted);
     final tile = MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () => context.go(widget.item.path),
+        onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          margin: const EdgeInsets.symmetric(vertical: 1.5),
-          height: 38,
-          padding: EdgeInsets.symmetric(horizontal: widget.collapsed ? 0 : 12),
+          duration: const Duration(milliseconds: 100),
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          height: 32,
+          padding: EdgeInsets.symmetric(horizontal: widget.collapsed ? 0 : 8),
           decoration: BoxDecoration(
-            color: active ? _Side.active : (_hover ? _Side.hover : Colors.transparent),
-            borderRadius: BorderRadius.circular(7),
-            boxShadow: active ? [BoxShadow(color: _Side.active.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2))] : null,
+            color: active ? (context.isDark ? p.surfaceAlt : const Color(0xFFFAFAFA)) : (_hover ? (context.isDark ? p.surface : const Color(0xFFF1F1F1)) : Colors.transparent),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: active && !context.isDark ? [const BoxShadow(color: Color(0x14000000), blurRadius: 0, offset: Offset(0, 1))] : null,
           ),
           child: Row(mainAxisAlignment: widget.collapsed ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-            widget.badge > 0 && widget.collapsed ? Badge(label: Text('${widget.badge}'), backgroundColor: const Color(0xFFEF4444), child: icon) : icon,
+            widget.badge > 0 && widget.collapsed ? Badge(smallSize: 8, backgroundColor: p.danger, child: icon) : icon,
             if (!widget.collapsed) ...[
-              const SizedBox(width: 12),
-              Expanded(child: Text(widget.item.label, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: active ? FontWeight.w600 : FontWeight.w500))),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.text, fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.w500)),
+              ),
               if (widget.badge > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: active ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFEF4444), borderRadius: BorderRadius.circular(999)),
-                  child: Text('${widget.badge}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: p.neutralSoft, borderRadius: BorderRadius.circular(6)),
+                  child: Text('${widget.badge}', style: TextStyle(color: p.text, fontSize: 11.5, fontWeight: FontWeight.w600)),
                 ),
             ],
           ]),
         ),
       ),
     );
-    return widget.collapsed ? Tooltip(message: widget.item.label, preferBelow: false, child: tile) : tile;
+    return widget.collapsed ? Tooltip(message: widget.label, preferBelow: false, child: tile) : tile;
   }
 }
 
-/// Breadcrumb trail for the current location, e.g. Home › Projects › Project.
-List<String> _crumbs(String location, List<NavItem> items, int selected) {
-  if (location == '/') return const ['Home', 'Dashboard'];
-  final section = items[selected].label;
-  final title = titleFor(location);
-  return ['Home', section, if (title != section) title];
-}
-
 class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.location, required this.items, required this.selected});
-  final String location;
-  final List<NavItem> items;
-  final int selected;
+  const _TopBar();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
-    final crumbs = _crumbs(location, items, selected);
+    final company = ref.watch(settingsProvider).value?.companyName ?? 'Burj Sydney';
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.border))),
+      height: 56,
+      color: _Chrome.bar,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
-        Icon(Icons.home_outlined, size: 17, color: p.faint),
-        const SizedBox(width: 8),
-        for (final (i, c) in crumbs.indexed) ...[
-          if (i > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.chevron_right_rounded, size: 16, color: p.faint)),
-          i == 0
-              ? InkWell(onTap: () => context.go('/'), child: Text(c, style: context.tt.bodyMedium?.copyWith(color: p.muted)))
-              : Text(c, style: i == crumbs.length - 1 ? context.tt.bodyMedium?.copyWith(color: p.text, fontWeight: FontWeight.w600) : context.tt.bodyMedium?.copyWith(color: p.muted)),
-        ],
-        const Spacer(),
-        SizedBox(width: 320, child: _SearchBox()),
-        const SizedBox(width: 8),
+        SizedBox(
+          width: 224,
+          child: Row(children: [
+            const BrandMark(size: 28),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text('Burj PM',
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.2), overflow: TextOverflow.ellipsis),
+            ),
+          ]),
+        ),
+        Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: _SearchBox()))),
+        const SizedBox(width: 16),
         _ThemeButton(),
         _BellButton(unread: unread),
-        Container(width: 1, height: 28, margin: const EdgeInsets.symmetric(horizontal: 10), color: p.border),
-        _AccountMenu(),
+        const SizedBox(width: 6),
+        _AccountMenu(company: company),
       ]),
     );
   }
@@ -272,20 +265,30 @@ class _SearchBoxState extends State<_SearchBox> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
+    OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: c));
     return SizedBox(
-      height: 38,
+      height: 34,
       child: TextField(
         controller: _c,
         textInputAction: TextInputAction.search,
-        style: context.tt.bodyMedium,
+        cursorColor: Colors.white,
+        style: const TextStyle(color: Colors.white, fontSize: 13),
         decoration: InputDecoration(
-          hintText: 'Search projects, LPO, clients…',
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+          hintText: 'Search projects, LPO numbers, clients',
+          hintStyle: const TextStyle(color: _Chrome.barMuted, fontSize: 13),
+          prefixIcon: const Icon(LucideIcons.search, size: 16, color: _Chrome.barMuted),
+          suffixIcon: Container(
+            margin: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(color: const Color(0xFF3D3D3D), borderRadius: BorderRadius.circular(4)),
+            child: const Center(widthFactor: 1, child: Text('Enter', style: TextStyle(color: _Chrome.barMuted, fontSize: 11, fontWeight: FontWeight.w600))),
+          ),
           filled: true,
-          fillColor: p.surfaceAlt,
+          fillColor: _Chrome.barField,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: BorderSide(color: p.border)),
+          border: b(_Chrome.barFieldBorder),
+          enabledBorder: b(_Chrome.barFieldBorder),
+          focusedBorder: b(const Color(0xFF8A8A8A)),
         ),
         onSubmitted: (v) {
           if (v.trim().isEmpty) return;
@@ -304,18 +307,15 @@ class _ThemeButton extends ConsumerWidget {
     return IconButton(
       tooltip: dark ? 'Light mode' : 'Dark mode',
       onPressed: () => ref.read(themeModeProvider.notifier).toggle(Theme.of(context).brightness),
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        transitionBuilder: (c, a) => RotationTransition(turns: Tween(begin: 0.75, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: c)),
-        child: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, key: ValueKey(dark)),
-      ),
+      icon: Icon(dark ? LucideIcons.sun : LucideIcons.moon, size: 18, color: _Chrome.barText),
     );
   }
 }
 
 class _BellButton extends StatelessWidget {
-  const _BellButton({required this.unread});
+  const _BellButton({required this.unread, this.color});
   final int unread;
+  final Color? color;
   @override
   Widget build(BuildContext context) => IconButton(
         tooltip: 'Alerts',
@@ -324,18 +324,20 @@ class _BellButton extends StatelessWidget {
           isLabelVisible: unread > 0,
           label: Text('$unread'),
           backgroundColor: context.pal.danger,
-          child: const Icon(Icons.notifications_none_rounded),
+          child: Icon(LucideIcons.bell, size: 18, color: color ?? _Chrome.barText),
         ),
       );
 }
 
 class _AccountMenu extends ConsumerWidget {
+  const _AccountMenu({required this.company});
+  final String company;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     return PopupMenuButton<String>(
       tooltip: 'Account',
-      offset: const Offset(0, 48),
+      offset: const Offset(0, 44),
       onSelected: (v) {
         if (v == 'logout') ref.read(authControllerProvider.notifier).logout();
         if (v == 'settings') context.go('/settings');
@@ -344,33 +346,48 @@ class _AccountMenu extends ConsumerWidget {
         PopupMenuItem(
           enabled: false,
           child: Row(children: [
-            AppAvatar(user.name, size: 34),
+            AppAvatar(user.name, size: 32),
             const SizedBox(width: 10),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(user.name, style: context.tt.titleSmall),
-              Text(user.email ?? user.role.label, style: context.tt.bodySmall),
+              Text('${user.role.label} · ${user.email ?? ''}', style: context.tt.bodySmall),
             ]),
           ]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'settings', child: ListTile(dense: true, leading: Icon(Icons.settings_outlined, size: 18), title: Text('Settings'))),
-        const PopupMenuItem(value: 'logout', child: ListTile(dense: true, leading: Icon(Icons.logout_rounded, size: 18), title: Text('Sign out'))),
+        const PopupMenuItem(value: 'settings', child: ListTile(dense: true, leading: Icon(LucideIcons.settings, size: 16), title: Text('Settings'))),
+        const PopupMenuItem(value: 'logout', child: ListTile(dense: true, leading: Icon(LucideIcons.logOut, size: 16), title: Text('Log out'))),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+        decoration: BoxDecoration(color: _Chrome.barField, borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          AppAvatar(user.name, size: 32),
-          if (isDesktopLayout(context)) ...[
-            const SizedBox(width: 10),
-            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(user.name, style: context.tt.titleSmall?.copyWith(fontSize: 13)),
-              Text(user.role.label, style: context.tt.bodySmall?.copyWith(fontSize: 11.5)),
-            ]),
-            const SizedBox(width: 6),
-            Icon(Icons.expand_more_rounded, size: 18, color: context.pal.muted),
-          ],
+          _SquareAvatar(company),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(company, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _Chrome.barText, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
         ]),
       ),
+    );
+  }
+}
+
+/// Small square initials badge, like the store badge in the admin top bar.
+class _SquareAvatar extends StatelessWidget {
+  const _SquareAvatar(this.name);
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final initials = parts.isEmpty ? '?' : parts.take(2).map((w) => w[0].toUpperCase()).join();
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(color: const Color(0xFF36FBA1), borderRadius: BorderRadius.circular(6)),
+      alignment: Alignment.center,
+      child: Text(initials, style: const TextStyle(color: Color(0xFF0C5132), fontSize: 11, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -413,14 +430,14 @@ class _MobileShell extends ConsumerWidget {
               child: Row(children: [
                 const SizedBox(width: 8),
                 if (!isRoot)
-                  IconButton(onPressed: () => context.canPop() ? context.pop() : context.go(current.path), icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: p.text))
+                  IconButton(onPressed: () => context.canPop() ? context.pop() : context.go(current.path), icon: Icon(LucideIcons.chevronLeft, size: 20, color: p.text))
                 else ...[
                   const SizedBox(width: 8),
                   const BrandMark(size: 30),
                 ],
                 const SizedBox(width: 10),
                 Expanded(child: Text(isRoot ? current.label : titleFor(location), style: context.tt.titleLarge, overflow: TextOverflow.ellipsis)),
-                _BellButton(unread: unread),
+                _BellButton(unread: unread, color: p.text),
                 GestureDetector(
                   onTap: () => _showMore(context, ref),
                   child: Padding(padding: const EdgeInsets.fromLTRB(4, 4, 16, 4), child: AppAvatar(user.name, size: 34)),
@@ -480,14 +497,14 @@ class _MobileShell extends ConsumerWidget {
               ListTile(
                 leading: IconBadge(i.icon, tone: BadgeTone.brand, size: 36),
                 title: Text(i.label),
-                trailing: Icon(Icons.chevron_right_rounded, color: p.faint),
+                trailing: Icon(LucideIcons.chevronRight, color: p.faint),
                 onTap: () {
                   Navigator.pop(c);
                   context.go(i.path);
                 },
               ),
             ListTile(
-              leading: IconBadge(c.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 36),
+              leading: IconBadge(c.isDark ? LucideIcons.sun : LucideIcons.moon, size: 36),
               title: Text(c.isDark ? 'Light mode' : 'Dark mode'),
               onTap: () {
                 Navigator.pop(c);
@@ -495,7 +512,7 @@ class _MobileShell extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: const IconBadge(Icons.logout_rounded, tone: BadgeTone.critical, size: 36),
+              leading: const IconBadge(LucideIcons.logOut, tone: BadgeTone.critical, size: 36),
               title: Text('Sign out', style: TextStyle(color: p.danger)),
               onTap: () {
                 Navigator.pop(c);
@@ -511,11 +528,11 @@ class _MobileShell extends ConsumerWidget {
   void _quickAdd(BuildContext context, WidgetRef ref) {
     final role = user.role;
     final actions = <(IconData, String, String, BadgeTone, VoidCallback)>[
-      if (role.canManageProjects) (Icons.create_new_folder_outlined, 'New project', 'Client, LPO, scope and team', BadgeTone.brand, () => context.go('/projects/new')),
-      if (role.canRecordSite) (Icons.edit_note_rounded, 'Daily report', 'Open a project, then Site work', BadgeTone.success, () => context.go('/projects?status=ONGOING')),
-      if (role.canWriteFinance) (Icons.receipt_long_outlined, 'New invoice', 'Raise an invoice with VAT', BadgeTone.violet, () => context.go('/accounts')),
-      if (role.canManageProjects) (Icons.business_outlined, 'New client', 'Company, TRN and contacts', BadgeTone.info, () => context.go('/clients')),
-      (Icons.notifications_none_rounded, 'Alerts', 'Deadlines, payments and more', BadgeTone.warning, () => context.go('/notifications')),
+      if (role.canManageProjects) (LucideIcons.folderPlus, 'New project', 'Client, LPO, scope and team', BadgeTone.brand, () => context.go('/projects/new')),
+      if (role.canRecordSite) (LucideIcons.notebookPen, 'Daily report', 'Open a project, then Site work', BadgeTone.success, () => context.go('/projects?status=ONGOING')),
+      if (role.canWriteFinance) (LucideIcons.receiptText, 'New invoice', 'Raise an invoice with VAT', BadgeTone.violet, () => context.go('/accounts')),
+      if (role.canManageProjects) (LucideIcons.building2, 'New client', 'Company, TRN and contacts', BadgeTone.info, () => context.go('/clients')),
+      (LucideIcons.bell, 'Alerts', 'Deadlines, payments and more', BadgeTone.warning, () => context.go('/notifications')),
     ];
     showModalBottomSheet<void>(
       context: context,
@@ -604,10 +621,10 @@ class _AddButton extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)]),
-              boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withValues(alpha: 0.45), blurRadius: 14, offset: const Offset(0, 5))],
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3D3D3D), Color(0xFF1A1A1A)]),
+              boxShadow: [BoxShadow(color: const Color(0x401A1A1A), blurRadius: 10, offset: const Offset(0, 3))],
             ),
-            child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+            child: const Icon(LucideIcons.plus, color: Colors.white, size: 28),
           ),
         ),
       );

@@ -25,6 +25,9 @@ Future<void> _loadFonts() async {
     inter.addFont(bytes('assets/fonts/Inter-$w.ttf'));
   }
   await inter.load();
+  final pub = Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache';
+  final lucide = Directory('$pub/hosted/pub.dev').listSync().map((e) => e.path).where((p) => p.contains('lucide_icons_flutter-')).last;
+  await (FontLoader('packages/lucide_icons_flutter/Lucide')..addFont(bytes('$lucide/assets/lucide.ttf'))).load();
   final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter';
   await (FontLoader('MaterialIcons')..addFont(bytes('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -18,17 +19,17 @@ BadgeTone _tone(String type) => switch (type) {
     };
 
 IconData _icon(String type) => switch (type) {
-      'PROJECT_STARTING_SOON' => Icons.rocket_launch_outlined,
-      'DEADLINE_APPROACHING' => Icons.timer_outlined,
-      'PROJECT_OVERDUE' => Icons.warning_amber_rounded,
-      'MATERIALS_PENDING' => Icons.inventory_2_outlined,
-      'COMPLETION_CERTIFICATE_PENDING' => Icons.verified_outlined,
-      'INVOICE_SUBMISSION_PENDING' => Icons.receipt_long_outlined,
-      'PAYMENT_DUE' => Icons.payments_outlined,
-      'PAYMENT_OVERDUE' => Icons.money_off_outlined,
-      'RETENTION_DUE' => Icons.savings_outlined,
-      'PROJECT_ARCHIVED' => Icons.archive_outlined,
-      _ => Icons.notifications_outlined,
+      'PROJECT_STARTING_SOON' => LucideIcons.rocket,
+      'DEADLINE_APPROACHING' => LucideIcons.timer,
+      'PROJECT_OVERDUE' => LucideIcons.triangleAlert,
+      'MATERIALS_PENDING' => LucideIcons.package,
+      'COMPLETION_CERTIFICATE_PENDING' => LucideIcons.badgeCheck,
+      'INVOICE_SUBMISSION_PENDING' => LucideIcons.receiptText,
+      'PAYMENT_DUE' => LucideIcons.banknote,
+      'PAYMENT_OVERDUE' => LucideIcons.banknote,
+      'RETENTION_DUE' => LucideIcons.piggyBank,
+      'PROJECT_ARCHIVED' => LucideIcons.archive,
+      _ => LucideIcons.bell,
     };
 
 class NotificationsScreen extends ConsumerWidget {
@@ -50,7 +51,7 @@ class NotificationsScreen extends ConsumerWidget {
       actions: [
         if (isAdmin)
           OutlinedButton.icon(
-            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            icon: const Icon(LucideIcons.play, size: 18),
             onPressed: () => runAction(context, () async {
               final r = await ref.read(apiProvider).post<Map<String, dynamic>>('/notifications/run-checks');
               refresh();
@@ -59,7 +60,7 @@ class NotificationsScreen extends ConsumerWidget {
             label: const Text('Run checks now'),
           ),
         OutlinedButton.icon(
-          icon: const Icon(Icons.done_all_rounded, size: 18),
+          icon: const Icon(LucideIcons.checkCheck, size: 18),
           onPressed: () => runAction(context, () async {
             await ref.read(apiProvider).post('/notifications/read-all');
             refresh();
@@ -74,7 +75,7 @@ class NotificationsScreen extends ConsumerWidget {
           data: (list) {
             if (list.isEmpty) {
               return const EmptyState('We will let you know when a deadline, payment or certificate needs attention.',
-                  title: 'You are all caught up', icon: Icons.notifications_none_rounded, tone: BadgeTone.success);
+                  title: 'You are all caught up', icon: LucideIcons.bell, tone: BadgeTone.success);
             }
             final p = context.pal;
             return Material(

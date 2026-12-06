@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data.dart';
@@ -79,7 +80,7 @@ class FinanceTab extends ConsumerWidget {
                   onPressed: () async {
                     if (await showInvoiceForm(context, ref, projectId: project.id) != null) _refresh(ref);
                   },
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const Icon(LucideIcons.plus, size: 18),
                   label: const Text('New invoice'))
               : null,
           child: invoices.when(
@@ -101,7 +102,7 @@ class FinanceTab extends ConsumerWidget {
         ),
         SectionCard(
           title: 'Expenses',
-          action: role.canWriteFinance ? FilledButton.icon(onPressed: () => _addExpense(context, ref, currency), icon: const Icon(Icons.add, size: 18), label: const Text('Add expense')) : null,
+          action: role.canWriteFinance ? FilledButton.icon(onPressed: () => _addExpense(context, ref, currency), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('Add expense')) : null,
           child: expenses.when(
             loading: () => const LoadingView(),
             error: (e, _) => ErrorView(e),
@@ -117,7 +118,7 @@ class FinanceTab extends ConsumerWidget {
                           Text(m(e['amount'] as num)),
                           if (role.canWriteFinance)
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 18),
+                              icon: const Icon(LucideIcons.trash2, size: 18),
                               onPressed: () async {
                                 if (await confirm(context, 'Delete expense', 'Delete this expense?', destructive: true, confirmLabel: 'Delete') && context.mounted) {
                                   await runAction(context, () async {

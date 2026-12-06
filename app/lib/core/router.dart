@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/accounts_screen.dart';
@@ -99,13 +100,13 @@ class NavItem {
 }
 
 List<NavItem> navItemsFor(Role role) => [
-      const NavItem('/', 'Dashboard', Icons.grid_view_outlined, Icons.grid_view_rounded),
-      const NavItem('/projects', 'Projects', Icons.folder_outlined, Icons.folder_rounded),
-      if (role.canManageProjects) const NavItem('/clients', 'Clients', Icons.business_outlined, Icons.business_rounded),
-      if (role.seesFinance) const NavItem('/accounts', 'Accounts', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, section: 'Finance'),
-      if (role.canManageProjects) const NavItem('/users', 'Team', Icons.people_alt_outlined, Icons.people_alt_rounded, section: 'Organisation'),
-      const NavItem('/notifications', 'Alerts', Icons.notifications_none_rounded, Icons.notifications_rounded, section: 'Organisation'),
-      const NavItem('/settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded, section: 'Organisation'),
+      const NavItem('/', 'Dashboard', LucideIcons.layoutDashboard, LucideIcons.layoutDashboard),
+      const NavItem('/projects', 'Projects', LucideIcons.folder, LucideIcons.folder),
+      if (role.canManageProjects) const NavItem('/clients', 'Clients', LucideIcons.building2, LucideIcons.building2),
+      if (role.seesFinance) const NavItem('/accounts', 'Accounts', LucideIcons.wallet, LucideIcons.wallet, section: 'Finance'),
+      if (role.canManageProjects) const NavItem('/users', 'Team', LucideIcons.users, LucideIcons.users, section: 'Organisation'),
+      const NavItem('/notifications', 'Alerts', LucideIcons.bell, LucideIcons.bell, section: 'Organisation'),
+      const NavItem('/settings', 'Settings', LucideIcons.settings, LucideIcons.settings, section: 'Organisation'),
     ];
 
 /// Page title for the top bar.

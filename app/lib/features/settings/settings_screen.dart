@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
@@ -20,15 +21,15 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         SectionCard(
           title: 'Appearance',
-          icon: Icons.palette_outlined,
+          icon: LucideIcons.palette,
           child: Row(children: [
             Expanded(child: Text('Theme', style: Theme.of(context).textTheme.titleSmall)),
             SegmentedButton<ThemeMode>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined, size: 18), label: Text('Dark')),
-                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined, size: 18), label: Text('Auto')),
+                ButtonSegment(value: ThemeMode.light, icon: Icon(LucideIcons.sun, size: 18), label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, icon: Icon(LucideIcons.moon, size: 18), label: Text('Dark')),
+                ButtonSegment(value: ThemeMode.system, icon: Icon(LucideIcons.sunMoon, size: 18), label: Text('Auto')),
               ],
               selected: {ref.watch(themeModeProvider)},
               onSelectionChanged: (v) => ref.read(themeModeProvider.notifier).set(v.first),
@@ -39,12 +40,12 @@ class SettingsScreen extends ConsumerWidget {
         const _ChangePassword(),
         SectionCard(
           title: 'This device',
-          icon: Icons.devices_outlined,
+          icon: LucideIcons.monitorSmartphone,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             InfoRow('Signed in as', '${user.name} (${user.role.label})'),
             InfoRow('Server', ref.watch(serverUrlProvider)),
             const SizedBox(height: 8),
-            Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => ref.read(authControllerProvider.notifier).logout(), icon: const Icon(Icons.logout, size: 18), label: const Text('Sign out'))),
+            Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => ref.read(authControllerProvider.notifier).logout(), icon: const Icon(LucideIcons.logOut, size: 18), label: const Text('Sign out'))),
           ]),
         ),
       ],
@@ -93,7 +94,7 @@ class _CompanySettingsState extends ConsumerState<_CompanySettings> {
           child: SectionCard(
             title: 'Company settings',
             subtitle: 'Only the Main Admin can change these',
-            icon: Icons.business_outlined,
+            icon: LucideIcons.building2,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FormGrid(children: [
                 LabeledField(label: 'Company name', controller: c['companyName']!, required: true),

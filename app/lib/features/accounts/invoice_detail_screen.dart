@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -40,18 +41,18 @@ class InvoiceDetailScreen extends ConsumerWidget {
           subtitle: '${i.companyName} · ${i.projectCode ?? ''} ${i.projectName ?? ''}',
           onRefresh: () async => _refresh(ref, i),
           actions: [
-            OutlinedButton.icon(onPressed: () => context.go('/accounts'), icon: const Icon(Icons.arrow_back, size: 18), label: const Text('Accounts')),
+            OutlinedButton.icon(onPressed: () => context.go('/accounts'), icon: const Icon(LucideIcons.arrowLeft, size: 18), label: const Text('Accounts')),
             OutlinedButton(onPressed: () => context.go('/projects/${i.projectId}'), child: const Text('Open project')),
             if (role.canWriteFinance) ...[
               OutlinedButton.icon(
                 onPressed: () async {
                   if (await showInvoiceForm(context, ref, invoice: i) != null) _refresh(ref, i);
                 },
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: const Icon(LucideIcons.pencil, size: 18),
                 label: const Text('Edit'),
               ),
               if (i.paymentStatus != PaymentStatus.received)
-                FilledButton.icon(onPressed: () => _addPayment(context, ref, i, currency), icon: const Icon(Icons.payments_outlined, size: 18), label: const Text('Record payment')),
+                FilledButton.icon(onPressed: () => _addPayment(context, ref, i, currency), icon: const Icon(LucideIcons.banknote, size: 18), label: const Text('Record payment')),
             ],
           ],
           children: [
@@ -91,7 +92,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                           subtitle: Text([fmtDate(DateTime.parse(p['paymentDate'])), p['mode'], p['reference']].whereType<String>().join(' · ')),
                           trailing: role.canWriteFinance
                               ? IconButton(
-                                  icon: const Icon(Icons.delete_outline, size: 18),
+                                  icon: const Icon(LucideIcons.trash2, size: 18),
                                   onPressed: () async {
                                     if (await confirm(context, 'Delete payment', 'Remove this payment record?', destructive: true, confirmLabel: 'Delete') && context.mounted) {
                                       await runAction(context, () async {
@@ -112,7 +113,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                       onPressed: () async {
                         if (await pickAndUpload(context, ref, projectId: i.projectId, category: AttachmentCategory.invoice, invoiceId: i.id)) _refresh(ref, i);
                       },
-                      icon: const Icon(Icons.upload_file, size: 16),
+                      icon: const Icon(LucideIcons.fileUp, size: 16),
                       label: const Text('Upload'),
                     )
                   : null,
@@ -120,7 +121,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                   ? const EmptyState('No files attached')
                   : Column(children: [
                       for (final a in i.attachments)
-                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.attach_file), title: Text(a.fileName), subtitle: Text(fmtSize(a.size)), onTap: () => openAttachment(context, ref, a)),
+                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(LucideIcons.paperclip), title: Text(a.fileName), subtitle: Text(fmtSize(a.size)), onTap: () => openAttachment(context, ref, a)),
                     ]),
             ),
           ],

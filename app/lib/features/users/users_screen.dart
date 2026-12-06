@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -20,7 +21,7 @@ class UsersScreen extends ConsumerWidget {
       title: 'Team',
       subtitle: isAdmin ? 'Add sign-in users and site employees' : 'Only the Main Admin can add or change users',
       onRefresh: () async => ref.invalidate(usersProvider),
-      actions: [if (isAdmin) FilledButton.icon(onPressed: () => _edit(context, ref, null), icon: const Icon(Icons.person_add_alt, size: 18), label: const Text('Add person'))],
+      actions: [if (isAdmin) FilledButton.icon(onPressed: () => _edit(context, ref, null), icon: const Icon(LucideIcons.userPlus, size: 18), label: const Text('Add person'))],
       children: [
         async.when(
           loading: () => const LoadingView(),
@@ -33,11 +34,11 @@ class UsersScreen extends ConsumerWidget {
                   child: SectionCard(
                     title: role == Role.employee ? 'Employees (no sign-in)' : role.label,
                     icon: switch (role) {
-                      Role.admin => Icons.shield_outlined,
-                      Role.manager => Icons.manage_accounts_outlined,
-                      Role.supervisor => Icons.engineering_outlined,
-                      Role.accounts => Icons.account_balance_outlined,
-                      Role.employee => Icons.groups_outlined,
+                      Role.admin => LucideIcons.shieldCheck,
+                      Role.manager => LucideIcons.userCog,
+                      Role.supervisor => LucideIcons.hardHat,
+                      Role.accounts => LucideIcons.landmark,
+                      Role.employee => LucideIcons.users,
                     },
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Column(children: [

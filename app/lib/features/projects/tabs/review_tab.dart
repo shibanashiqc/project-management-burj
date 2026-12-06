@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data.dart';
@@ -41,7 +42,7 @@ class _ReviewTabState extends ConsumerState<ReviewTab> {
     Widget check(bool ok, String label) => ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading: Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, color: ok ? context.pal.brand : context.pal.muted),
+          leading: Icon(ok ? LucideIcons.circleCheck : LucideIcons.circle, color: ok ? context.pal.brand : context.pal.muted),
           title: Text(label),
         );
 
@@ -65,12 +66,12 @@ class _ReviewTabState extends ConsumerState<ReviewTab> {
                       await ref.read(apiProvider).patch('/projects/${p.id}', {'completionVerified': true});
                       refreshProject(ref, p.id);
                     }, success: 'Completion verified'),
-                    icon: const Icon(Icons.verified_outlined, size: 18),
+                    icon: const Icon(LucideIcons.badgeCheck, size: 18),
                     label: const Text('Verify completion'),
                   ),
                 FilledButton.icon(
                   onPressed: p.closeBlockers.isEmpty ? _close : null,
-                  icon: const Icon(Icons.lock_outline, size: 18),
+                  icon: const Icon(LucideIcons.lock, size: 18),
                   label: const Text('Close project'),
                 ),
               ]),

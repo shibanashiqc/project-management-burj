@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -84,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: p.dangerSoft, borderRadius: BorderRadius.circular(10)),
                     child: Row(children: [
-                      Icon(Icons.error_outline, size: 18, color: p.danger),
+                      Icon(LucideIcons.circleAlert, size: 18, color: p.danger),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_error!, style: TextStyle(color: p.danger, fontWeight: FontWeight.w500))),
                     ]),
@@ -105,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Center(
             child: TextButton.icon(
               onPressed: _editServer,
-              icon: Icon(Icons.dns_outlined, size: 16, color: p.muted),
+              icon: Icon(LucideIcons.server, size: 16, color: p.muted),
               label: Text('Server: ${ref.watch(serverUrlProvider)}', overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
             ),
           ),
@@ -121,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     const gradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF312E81), Color(0xFF4F46E5), Color(0xFF7C3AED)],
+      colors: [Color(0xFF1A1A1A), Color(0xFF242424), Color(0xFF303030)],
     );
 
     if (w >= 900) {
@@ -147,9 +148,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: context.tt.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75), fontWeight: FontWeight.w400)),
                 const SizedBox(height: 40),
                 for (final (icon, text) in const [
-                  (Icons.insights_outlined, 'Live dashboards for progress, cash flow and profit'),
-                  (Icons.photo_camera_outlined, 'Site photos, daily reports and snag lists'),
-                  (Icons.receipt_long_outlined, 'VAT invoices, payments and automatic reminders'),
+                  (LucideIcons.chartLine, 'Live dashboards for progress, cash flow and profit'),
+                  (LucideIcons.camera, 'Site photos, daily reports and snag lists'),
+                  (LucideIcons.receiptText, 'VAT invoices, payments and automatic reminders'),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -184,7 +185,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     // Mobile: immersive gradient header with the form on a rounded sheet.
     return Scaffold(
-      backgroundColor: const Color(0xFF312E81),
+      backgroundColor: const Color(0xFF1A1A1A),
       body: Container(
         decoration: const BoxDecoration(gradient: gradient),
         child: SafeArea(

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
@@ -131,8 +132,8 @@ class DateField extends StatelessWidget {
               decoration: InputDecoration(
                 errorText: state.errorText,
                 suffixIcon: value != null && !required
-                    ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () => onChanged(null))
-                    : const Icon(Icons.calendar_today_outlined, size: 18),
+                    ? IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: () => onChanged(null))
+                    : const Icon(LucideIcons.calendar, size: 18),
               ),
               child: Text(value == null ? 'Select date' : fmtDate(value)),
             ),

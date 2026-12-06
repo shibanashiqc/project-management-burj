@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -49,10 +50,10 @@ class ProjectDetailScreen extends ConsumerWidget {
           child: Column(children: [
             _DetailHeader(p, canEdit: role.canManageProjects && p.status != ProjectStatus.archived),
             Material(
-              color: context.pal.surface,
+              color: context.pal.bg,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 700 ? 20 : 4),
+                  padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 700 ? 22 : 4),
                   child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in tabs) Tab(text: t.$1)]),
                 ),
                 Divider(height: 1, color: context.pal.border),
@@ -81,10 +82,10 @@ class _Overview extends ConsumerWidget {
       children: [
         _LifecycleCard(p),
         ResponsiveGrid(minItemWidth: 160, children: [
-          StatTile(label: 'Progress', value: '${p.progress}%', icon: Icons.donut_large_rounded, tone: BadgeTone.brand),
-          StatTile(label: 'Tasks done', value: '${ts['completed'] ?? 0} / ${ts['total'] ?? 0}', icon: Icons.task_alt_rounded, tone: BadgeTone.success),
-          StatTile(label: 'Open snags', value: '${p.openSnags}', icon: Icons.bug_report_outlined, tone: p.openSnags > 0 ? BadgeTone.warning : BadgeTone.neutral),
-          StatTile(label: 'Due', value: fmtDate(p.expectedCompletionDate), icon: Icons.event_outlined, tone: p.isOverdue ? BadgeTone.critical : BadgeTone.info, footnote: p.isOverdue ? 'Overdue' : null),
+          StatTile(label: 'Progress', value: '${p.progress}%', icon: LucideIcons.chartPie, tone: BadgeTone.brand),
+          StatTile(label: 'Tasks done', value: '${ts['completed'] ?? 0} / ${ts['total'] ?? 0}', icon: LucideIcons.circleCheckBig, tone: BadgeTone.success),
+          StatTile(label: 'Open snags', value: '${p.openSnags}', icon: LucideIcons.bug, tone: p.openSnags > 0 ? BadgeTone.warning : BadgeTone.neutral),
+          StatTile(label: 'Due', value: fmtDate(p.expectedCompletionDate), icon: LucideIcons.calendar, tone: p.isOverdue ? BadgeTone.critical : BadgeTone.info, footnote: p.isOverdue ? 'Overdue' : null),
         ]),
         ResponsiveGrid(minItemWidth: 420, children: [
           SectionCard(
@@ -104,7 +105,7 @@ class _Overview extends ConsumerWidget {
               InfoRow('LPO / contract', p.lpoNumber),
               InfoRow('LPO date', fmtDate(p.lpoDate)),
               InfoRow('Quotation', p.quotationNumber),
-              InfoRow('Location', p.location, trailing: p.mapsLink == null ? null : IconButton(tooltip: 'Open map', icon: const Icon(Icons.map_outlined, size: 18), onPressed: () => launchUrl(Uri.parse(p.mapsLink!), mode: LaunchMode.externalApplication))),
+              InfoRow('Location', p.location, trailing: p.mapsLink == null ? null : IconButton(tooltip: 'Open map', icon: const Icon(LucideIcons.map, size: 18), onPressed: () => launchUrl(Uri.parse(p.mapsLink!), mode: LaunchMode.externalApplication))),
               InfoRow('Site contact', [p.siteContactPerson, p.siteContactNumber].whereType<String>().join(' · '), trailing: _callButton(p.siteContactNumber)),
               if (role.seesFinance) ...[
                 InfoRow('Contract value', fmtMoney(p.contractValue, currency)),
@@ -140,7 +141,7 @@ class _Overview extends ConsumerWidget {
 
   Widget? _callButton(String? number) => number == null || number.isEmpty
       ? null
-      : IconButton(tooltip: 'Call', icon: const Icon(Icons.call_outlined, size: 18), onPressed: () => launchUrl(Uri(scheme: 'tel', path: number)));
+      : IconButton(tooltip: 'Call', icon: const Icon(LucideIcons.phone, size: 18), onPressed: () => launchUrl(Uri(scheme: 'tel', path: number)));
 }
 
 /// Shows the current stage and the actions allowed for this role.
@@ -192,8 +193,8 @@ class _LifecycleCard extends ConsumerWidget {
     };
 
     final actions = <Widget>[
-      if (canSite && p.status == ProjectStatus.planned) FilledButton.icon(onPressed: () => _status(context, ref, ProjectStatus.ongoing, 'Start work', askDate: true), icon: const Icon(Icons.play_arrow, size: 18), label: const Text('Start work')),
-      if (canSite && p.status == ProjectStatus.ongoing) FilledButton.icon(onPressed: () => _status(context, ref, ProjectStatus.completed, 'Mark completed', askDate: true), icon: const Icon(Icons.check, size: 18), label: const Text('Mark completed')),
+      if (canSite && p.status == ProjectStatus.planned) FilledButton.icon(onPressed: () => _status(context, ref, ProjectStatus.ongoing, 'Start work', askDate: true), icon: const Icon(LucideIcons.play, size: 18), label: const Text('Start work')),
+      if (canSite && p.status == ProjectStatus.ongoing) FilledButton.icon(onPressed: () => _status(context, ref, ProjectStatus.completed, 'Mark completed', askDate: true), icon: const Icon(LucideIcons.check, size: 18), label: const Text('Mark completed')),
       if (canSite && (p.status == ProjectStatus.planned || p.status == ProjectStatus.ongoing)) OutlinedButton(onPressed: () => _status(context, ref, ProjectStatus.onHold, 'Put on hold'), child: const Text('Put on hold')),
       if (canSite && p.status == ProjectStatus.onHold) FilledButton(onPressed: () => _status(context, ref, ProjectStatus.ongoing, 'Resume work'), child: const Text('Resume work')),
       if (canSite && p.status == ProjectStatus.completed) OutlinedButton(onPressed: () => _status(context, ref, ProjectStatus.ongoing, 'Reopen work'), child: const Text('Reopen work')),
@@ -209,7 +210,7 @@ class _LifecycleCard extends ConsumerWidget {
               CircleAvatar(
                 radius: 12,
                 backgroundColor: i <= current ? context.pal.brand : context.pal.border,
-                child: i < current ? const Icon(Icons.check, size: 14, color: Colors.white) : Text('${i + 1}', style: TextStyle(fontSize: 11, color: i <= current ? Colors.white : context.pal.muted)),
+                child: i < current ? const Icon(LucideIcons.check, size: 14, color: Colors.white) : Text('${i + 1}', style: TextStyle(fontSize: 11, color: i <= current ? Colors.white : context.pal.muted)),
               ),
               const SizedBox(height: 4),
               Text(s, style: Theme.of(context).textTheme.bodySmall),
@@ -253,12 +254,12 @@ class _DetailHeader extends StatelessWidget {
       if (p.isOverdue) const StatusBadge('Overdue', tone: BadgeTone.critical),
     ]);
     final edit = canEdit
-        ? OutlinedButton.icon(onPressed: () => context.go('/projects/${p.id}/edit'), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit'))
+        ? OutlinedButton.icon(onPressed: () => context.go('/projects/${p.id}/edit'), icon: const Icon(LucideIcons.pencil, size: 16), label: const Text('Edit'))
         : null;
 
     if (!wide) {
       return Container(
-        color: pal.surface,
+        color: pal.bg,
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -274,34 +275,43 @@ class _DetailHeader extends StatelessWidget {
           Column(children: [
             ProgressRing(p.progress, size: 56, stroke: 5),
             if (canEdit)
-              IconButton(tooltip: 'Edit project', onPressed: () => context.go('/projects/${p.id}/edit'), icon: Icon(Icons.edit_outlined, size: 20, color: pal.muted)),
+              IconButton(tooltip: 'Edit project', onPressed: () => context.go('/projects/${p.id}/edit'), icon: Icon(LucideIcons.pencil, size: 20, color: pal.muted)),
           ]),
         ]),
       );
     }
 
     return Container(
-      color: pal.surface,
-      padding: const EdgeInsets.fromLTRB(32, 20, 32, 16),
+      color: pal.bg,
+      padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              InkWell(
-                onTap: () => context.go('/projects'),
-                borderRadius: BorderRadius.circular(6),
-                child: Text('Projects', style: context.tt.bodySmall?.copyWith(color: pal.muted)),
+              Tooltip(
+                message: 'Back to projects',
+                child: InkWell(
+                  onTap: () => context.go('/projects'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
+                    child: Icon(LucideIcons.arrowLeft, size: 18, color: pal.text),
+                  ),
+                ),
               ),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.chevron_right, size: 14, color: pal.faint)),
-              Text(p.code, style: context.tt.bodySmall?.copyWith(color: pal.text, fontWeight: FontWeight.w600)),
-            ]),
-            const SizedBox(height: 8),
-            Text(p.name, style: context.tt.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 10),
-            Row(children: [
+              const SizedBox(width: 8),
+              Flexible(child: Text(p.name, style: context.tt.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 10),
               badges,
+            ]),
+            const SizedBox(height: 4),
+            Row(children: [
+              const SizedBox(width: 36),
+              Text(p.code, style: context.tt.bodySmall),
               const SizedBox(width: 14),
-              Icon(Icons.business_outlined, size: 15, color: pal.muted),
+              Icon(LucideIcons.building2, size: 15, color: pal.muted),
               const SizedBox(width: 5),
               Flexible(child: Text(p.clientName, style: context.tt.bodySmall, overflow: TextOverflow.ellipsis)),
               if (p.supervisorName != null) ...[

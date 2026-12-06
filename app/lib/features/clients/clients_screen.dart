@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -87,14 +88,14 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
       title: 'Clients',
       subtitle: 'Companies you work for, with TRN and PEPPOL details for invoicing',
       onRefresh: () async => ref.invalidate(clientsProvider),
-      actions: [FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(Icons.add, size: 18), label: const Text('New client'))],
+      actions: [FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('New client'))],
       children: [
         Align(
           alignment: Alignment.centerLeft,
           child: SizedBox(
             width: wide ? 360 : double.infinity,
             child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'Search clients', isDense: true),
+              decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search clients', isDense: true),
               onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
             ),
           ),
@@ -107,9 +108,9 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
             if (list.isEmpty) {
               return EmptyState('Add your first client to start creating projects.',
                   title: 'No clients yet',
-                  icon: Icons.business_outlined,
+                  icon: LucideIcons.building2,
                   tone: BadgeTone.brand,
-                  action: FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(Icons.add, size: 18), label: const Text('New client')));
+                  action: FilledButton.icon(onPressed: () => showClientDialog(context, ref), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('New client')));
             }
             return ResponsiveGrid(minItemWidth: 300, children: [for (final c in list) _ClientCard(c)]);
           },
@@ -149,7 +150,7 @@ class _ClientCard extends ConsumerWidget {
             ]),
           ),
           PopupMenuButton<String>(
-            icon: Icon(Icons.more_horiz, color: p.muted),
+            icon: Icon(LucideIcons.ellipsis, color: p.muted),
             onSelected: (v) async {
               if (v == 'edit') showClientDialog(context, ref, c);
               if (v == 'delete' &&
@@ -168,10 +169,10 @@ class _ClientCard extends ConsumerWidget {
           ),
         ]),
         const SizedBox(height: 8),
-        line(Icons.person_outline, c.contactPerson),
-        line(Icons.call_outlined, c.contactNumber),
-        line(Icons.mail_outline, c.email),
-        if (c.peppolId != null) line(Icons.hub_outlined, 'PEPPOL ${c.peppolId}'),
+        line(LucideIcons.user, c.contactPerson),
+        line(LucideIcons.phone, c.contactNumber),
+        line(LucideIcons.mail, c.email),
+        if (c.peppolId != null) line(LucideIcons.network, 'PEPPOL ${c.peppolId}'),
         const SizedBox(height: 12),
         Divider(height: 1, color: p.border),
         const SizedBox(height: 10),

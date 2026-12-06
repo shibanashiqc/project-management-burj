@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data.dart';
@@ -35,14 +36,14 @@ class FilesTab extends ConsumerWidget {
           SectionCard(
             title: 'Upload',
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final c in uploadable) OutlinedButton.icon(onPressed: () => upload(c), icon: const Icon(Icons.upload_file, size: 16), label: Text(c.label)),
+              for (final c in uploadable) OutlinedButton.icon(onPressed: () => upload(c), icon: const Icon(LucideIcons.fileUp, size: 16), label: Text(c.label)),
             ]),
           ),
         async.when(
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(attachmentsProvider(project.id))),
           data: (files) {
-            if (files.isEmpty) return const SectionCard(child: EmptyState('No files yet', icon: Icons.folder_open_outlined));
+            if (files.isEmpty) return const SectionCard(child: EmptyState('No files yet', icon: LucideIcons.folderOpen));
             final groups = <AttachmentCategory, List<Attachment>>{};
             for (final f in files) {
               groups.putIfAbsent(f.category, () => []).add(f);
@@ -58,14 +59,14 @@ class FilesTab extends ConsumerWidget {
                         for (final f in groups[cat]!)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(f.isImage ? Icons.image_outlined : f.mimeType == 'application/pdf' ? Icons.picture_as_pdf_outlined : Icons.description_outlined),
+                            leading: Icon(f.isImage ? LucideIcons.image : f.mimeType == 'application/pdf' ? LucideIcons.fileText : LucideIcons.fileText),
                             title: Text(f.fileName, overflow: TextOverflow.ellipsis),
                             subtitle: Text('${fmtSize(f.size)} · ${fmtDateTime(f.createdAt)}${f.uploadedByName == null ? '' : ' · ${f.uploadedByName}'}'),
                             onTap: () => openAttachment(context, ref, f),
                             trailing: (user.role.canManageProjects || f.uploadedById == user.id)
                                 ? IconButton(
                                     tooltip: 'Delete',
-                                    icon: const Icon(Icons.delete_outline, size: 18),
+                                    icon: const Icon(LucideIcons.trash2, size: 18),
                                     onPressed: () async {
                                       if (await confirm(context, 'Delete file', 'Delete ${f.fileName}?', destructive: true, confirmLabel: 'Delete') && context.mounted) {
                                         await runAction(context, () async {

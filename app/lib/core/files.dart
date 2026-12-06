@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -45,9 +46,9 @@ Future<bool> pickAndUpload(
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take photo'), onTap: () => Navigator.pop(c, _Source.camera)),
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose photos'), onTap: () => Navigator.pop(c, _Source.gallery)),
-          ListTile(leading: const Icon(Icons.attach_file), title: const Text('Choose file'), onTap: () => Navigator.pop(c, _Source.files)),
+          ListTile(leading: const Icon(LucideIcons.camera), title: const Text('Take photo'), onTap: () => Navigator.pop(c, _Source.camera)),
+          ListTile(leading: const Icon(LucideIcons.images), title: const Text('Choose photos'), onTap: () => Navigator.pop(c, _Source.gallery)),
+          ListTile(leading: const Icon(LucideIcons.paperclip), title: const Text('Choose file'), onTap: () => Navigator.pop(c, _Source.files)),
         ]),
       ),
     );

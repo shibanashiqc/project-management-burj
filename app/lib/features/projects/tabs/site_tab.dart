@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data.dart';
@@ -46,7 +47,7 @@ class _DailyReports extends ConsumerWidget {
     final async = ref.watch(reportsProvider(project.id));
     return SectionCard(
       title: 'Supervisor daily reports',
-      action: canWrite ? FilledButton.icon(onPressed: () => _add(context, ref), icon: const Icon(Icons.add, size: 18), label: const Text('Add report')) : null,
+      action: canWrite ? FilledButton.icon(onPressed: () => _add(context, ref), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('Add report')) : null,
       child: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
@@ -70,10 +71,10 @@ class _DailyReports extends ConsumerWidget {
                   if (r.remarks != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Remarks: ${r.remarks}', style: Theme.of(context).textTheme.bodySmall)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final a in r.attachments) ActionChip(avatar: Icon(a.isImage ? Icons.image_outlined : Icons.description_outlined, size: 16), label: Text(a.fileName), onPressed: () => openAttachment(context, ref, a)),
+                    for (final a in r.attachments) ActionChip(avatar: Icon(a.isImage ? LucideIcons.image : LucideIcons.fileText, size: 16), label: Text(a.fileName), onPressed: () => openAttachment(context, ref, a)),
                     if (canWrite)
                       ActionChip(
-                        avatar: const Icon(Icons.add_a_photo_outlined, size: 16),
+                        avatar: const Icon(LucideIcons.imagePlus, size: 16),
                         label: const Text('Add photos'),
                         onPressed: () async {
                           if (await pickAndUpload(context, ref, projectId: project.id, category: AttachmentCategory.dailyReport, dailyReportId: r.id)) {
@@ -170,7 +171,7 @@ class _Purchases extends ConsumerWidget {
     final currency = ref.watch(settingsProvider).value?.currency ?? 'AED';
     return SectionCard(
       title: 'Purchased items',
-      action: canWrite ? FilledButton.icon(onPressed: () => _add(context, ref, currency), icon: const Icon(Icons.add, size: 18), label: const Text('Add purchase')) : null,
+      action: canWrite ? FilledButton.icon(onPressed: () => _add(context, ref, currency), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('Add purchase')) : null,
       child: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
@@ -309,7 +310,7 @@ class _Snags extends ConsumerWidget {
                   });
                 }
               },
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Add snag'),
             )
           : null,
@@ -317,7 +318,7 @@ class _Snags extends ConsumerWidget {
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
         data: (list) => list.isEmpty
-            ? const EmptyState('No snags', icon: Icons.check_circle_outline)
+            ? const EmptyState('No snags', icon: LucideIcons.circleCheck)
             : Column(children: [
                 for (final s in list)
                   CheckboxListTile(
@@ -334,7 +335,7 @@ class _Snags extends ConsumerWidget {
                             }),
                     secondary: canWrite
                         ? IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 18),
+                            icon: const Icon(LucideIcons.trash2, size: 18),
                             onPressed: () => runAction(context, () async {
                               await ref.read(apiProvider).delete('/snags/${s.id}');
                               _refresh(ref);

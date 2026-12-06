@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.textContaining('GRP Water Tank Installation', findRichText: true).first);
     await tester.pumpAndSettle();
     for (final tab in ['Overview', 'Tasks', 'Site work', 'Files', 'Finance', 'Close & review']) {
-      expect(find.text(tab), findsOneWidget, reason: tab);
+      expect(find.descendant(of: find.byType(TabBar), matching: find.text(tab)), findsOneWidget, reason: tab);
     }
     expect(find.text('Mark completed'), findsOneWidget);
     expect(find.text('AED 85,000.00'), findsOneWidget);

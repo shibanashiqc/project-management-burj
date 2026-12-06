@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data.dart';
@@ -33,7 +34,7 @@ class TasksTab extends ConsumerWidget {
       children: [
         SectionCard(
           title: 'Activities and milestones',
-          action: canEdit ? FilledButton.icon(onPressed: () => _edit(context, ref, null), icon: const Icon(Icons.add, size: 18), label: const Text('Add')) : null,
+          action: canEdit ? FilledButton.icon(onPressed: () => _edit(context, ref, null), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('Add')) : null,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: async.when(
             loading: () => const LoadingView(),
@@ -45,7 +46,7 @@ class TasksTab extends ConsumerWidget {
                       if (i > 0) const Divider(height: 1),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(t.isMilestone ? Icons.flag_outlined : Icons.task_alt, color: t.status == TaskStatus.completed ? context.pal.brand : context.pal.muted),
+                        leading: Icon(t.isMilestone ? LucideIcons.flag : LucideIcons.circleCheckBig, color: t.status == TaskStatus.completed ? context.pal.brand : context.pal.muted),
                         title: Text(t.title, style: t.status == TaskStatus.completed ? const TextStyle(decoration: TextDecoration.lineThrough) : null),
                         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text([

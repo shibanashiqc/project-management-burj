@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
@@ -60,12 +61,20 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = toneColors(context, tone);
+    final ink = context.isDark ? fg : Color.lerp(fg, Colors.black, 0.45)!;
     return Container(
-      padding: EdgeInsets.fromLTRB(dot ? 7 : 9, 3, 9, 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (dot) ...[Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)), const SizedBox(width: 6)],
-        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2))),
+        if (dot) ...[
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ink, width: 1.5), color: tone == BadgeTone.success ? ink : null),
+          ),
+          const SizedBox(width: 5),
+        ],
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w500, height: 1.35))),
       ]),
     );
   }
@@ -89,28 +98,27 @@ class SectionCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(S.radius),
-        boxShadow: [BoxShadow(color: p.shadow, blurRadius: 2, offset: const Offset(0, 1))],
+        boxShadow: [BoxShadow(color: p.shadow, blurRadius: 0, offset: const Offset(0, 1)), BoxShadow(color: p.shadow.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1))],
       ),
       child: Material(
       color: p.surface,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: p.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radius), side: BorderSide(color: context.isDark ? p.border : const Color(0x0F000000))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (title != null) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(S.lg, 14, S.md, 14),
+            padding: const EdgeInsets.fromLTRB(S.lg, 14, S.md, 0),
             child: Row(children: [
-              if (icon != null) ...[Icon(icon, size: 18, color: p.muted), const SizedBox(width: 10)],
+              if (icon != null) ...[Icon(icon, size: 16, color: p.muted), const SizedBox(width: 8)],
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title!, style: context.tt.titleMedium),
+                  Text(title!, style: context.tt.titleSmall),
                   if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: context.tt.bodySmall)),
                 ]),
               ),
               ?action,
             ]),
           ),
-          Divider(height: 1, color: p.border),
         ],
         if (fill) Expanded(child: Padding(padding: padding, child: child)) else Padding(padding: padding, child: child),
       ]),
@@ -236,15 +244,15 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) => EmptyState(
         ApiException.from(error).message,
         title: 'Something went wrong',
-        icon: Icons.cloud_off_outlined,
+        icon: LucideIcons.cloudOff,
         tone: BadgeTone.critical,
-        action: onRetry == null ? null : OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh, size: 16), label: const Text('Try again')),
+        action: onRetry == null ? null : OutlinedButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw, size: 16), label: const Text('Try again')),
       );
 }
 
 /// Compact empty state with an icon badge, an optional title and an action.
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.message, {super.key, this.icon = Icons.inbox_outlined, this.title, this.action, this.tone = BadgeTone.neutral});
+  const EmptyState(this.message, {super.key, this.icon = LucideIcons.inbox, this.title, this.action, this.tone = BadgeTone.neutral});
   final String message;
   final String? title;
   final IconData icon;
@@ -319,7 +327,7 @@ class StatTile extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
               Expanded(child: Text(label, style: context.tt.labelMedium, overflow: TextOverflow.ellipsis)),
-              if (onTap != null) Icon(Icons.arrow_outward, size: 15, color: p.faint),
+              if (onTap != null) Icon(LucideIcons.arrowUpRight, size: 15, color: p.faint),
             ]),
             const SizedBox(height: 14),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -361,7 +369,7 @@ class AppAvatar extends StatelessWidget {
   const AppAvatar(this.name, {super.key, this.size = 32});
   final String name;
   final double size;
-  static const _colors = [Color(0xFF4F46E5), Color(0xFF0E9384), Color(0xFFDD2590), Color(0xFFDC6803), Color(0xFF1570EF), Color(0xFF7A5AF8), Color(0xFF079455)];
+  static const _colors = [Color(0xFF005BD3), Color(0xFF0E9384), Color(0xFFDD2590), Color(0xFFDC6803), Color(0xFF1570EF), Color(0xFF7A5AF8), Color(0xFF079455)];
   @override
   Widget build(BuildContext context) {
     final parts = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
@@ -483,11 +491,11 @@ class _DataTableCardState extends State<DataTableCard> {
     final headerRow = _selected.isNotEmpty && widget.bulkActions != null
         ? Container(
             key: const ValueKey('bulk'),
-            color: p.brandSoft,
-            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 6),
+            color: p.surfaceAlt,
+            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 4),
             child: Row(children: [
               check(allOnPage ? true : null, (_) => setState(_selected.clear)),
-              Text('${_selected.length} selected', style: context.tt.titleSmall?.copyWith(color: p.brand)),
+              Text('${_selected.length} selected', style: context.tt.titleSmall),
               const SizedBox(width: 16),
               ...widget.bulkActions!(Set.of(_selected), () => setState(_selected.clear)),
               const Spacer(),
@@ -497,11 +505,11 @@ class _DataTableCardState extends State<DataTableCard> {
         : Container(
             key: const ValueKey('head'),
             color: p.surfaceAlt,
-            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 8),
             child: Row(children: [
               if (widget.selectable)
                 check(allOnPage, (v) => setState(() => v == true ? _selected.addAll(pageIdx) : _selected.removeAll(pageIdx))),
-              for (final c in cols) cell(c, Text(c.label.toUpperCase(), style: context.tt.labelSmall?.copyWith(letterSpacing: 0.6))),
+              for (final c in cols) cell(c, Text(c.label, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w600))),
             ]),
           );
 
@@ -517,12 +525,12 @@ class _DataTableCardState extends State<DataTableCard> {
         for (final (k, i) in pageIdx.indexed) ...[
           if (k > 0) Divider(height: 1, color: p.border),
           Material(
-            color: _selected.contains(i) ? p.brandSoft.withValues(alpha: context.isDark ? 0.25 : 0.4) : Colors.transparent,
+            color: _selected.contains(i) ? p.surfaceAlt : Colors.transparent,
             child: InkWell(
               onTap: widget.onRowTap == null ? null : () => widget.onRowTap!(i),
               hoverColor: p.surfaceAlt,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: 8),
                 child: Row(children: [
                   if (widget.selectable) check(_selected.contains(i), (v) => setState(() => v == true ? _selected.add(i) : _selected.remove(i))),
                   for (final (j, c) in cols.indexed) cell(c, widget.rows[i][j]),
@@ -539,11 +547,11 @@ class _DataTableCardState extends State<DataTableCard> {
             child: Row(children: [
               Text('Showing ${start + 1}–$end of $total ${widget.itemLabel}', style: context.tt.bodySmall),
               const Spacer(),
-              _PageButton(icon: Icons.chevron_left_rounded, onTap: _page > 0 ? () => setState(() => _page--) : null),
+              _PageButton(icon: LucideIcons.chevronLeft, onTap: _page > 0 ? () => setState(() => _page--) : null),
               for (var n = 0; n < pages; n++)
                 if (pages <= 7 || n == 0 || n == pages - 1 || (n - _page).abs() <= 1)
                   _PageButton(label: '${n + 1}', active: n == _page, onTap: () => setState(() => _page = n)),
-              _PageButton(icon: Icons.chevron_right_rounded, onTap: _page < pages - 1 ? () => setState(() => _page++) : null),
+              _PageButton(icon: LucideIcons.chevronRight, onTap: _page < pages - 1 ? () => setState(() => _page++) : null),
             ]),
           ),
         ],
@@ -564,8 +572,8 @@ class _PageButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Material(
-        color: active ? p.brand : p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6), side: BorderSide(color: active ? p.brand : p.border)),
+        color: active ? p.neutralSoft : p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: active ? p.neutralSoft : p.border)),
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: onTap,
@@ -575,7 +583,7 @@ class _PageButton extends StatelessWidget {
             child: Center(
               child: icon != null
                   ? Icon(icon, size: 18, color: onTap == null ? p.faint : p.text)
-                  : Text(label!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: active ? p.onBrand : p.text)),
+                  : Text(label!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.text)),
             ),
           ),
         ),
@@ -593,30 +601,12 @@ class TableTabs extends StatelessWidget {
   final List<int?>? counts;
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: Row(children: [
         for (final (i, l) in labels.indexed)
-          InkWell(
-            onTap: () => onSelect(i),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i == selected ? p.brand : Colors.transparent, width: 2))),
-              child: Row(children: [
-                Text(l, style: TextStyle(fontSize: 13.5, fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500, color: i == selected ? p.text : p.muted)),
-                if (counts?[i] != null) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: i == selected ? p.brandSoft : p.neutralSoft, borderRadius: BorderRadius.circular(99)),
-                    child: Text('${counts![i]}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: i == selected ? p.brand : p.muted)),
-                  ),
-                ],
-              ]),
-            ),
-          ),
+          Padding(padding: const EdgeInsets.only(right: 2), child: FilterPill(label: l, selected: i == selected, onTap: () => onSelect(i))),
       ]),
     );
   }
@@ -641,7 +631,7 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Row(children: [
-        Icon(error ? Icons.error_outline : Icons.check_circle_outline, color: error ? p.danger : p.success, size: 18),
+        Icon(error ? LucideIcons.circleAlert : LucideIcons.circleCheck, color: error ? p.danger : p.success, size: 18),
         const SizedBox(width: 10),
         Expanded(child: Text(message)),
       ]),
@@ -693,36 +683,46 @@ class BrandMark extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(size * 0.28),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)]),
-          boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3))],
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F80ED), Color(0xFF0B4FB3)]),
+          boxShadow: [BoxShadow(color: const Color(0xFF0B4FB3).withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 1))],
         ),
-        child: Icon(Icons.apartment_rounded, color: Colors.white, size: size * 0.58),
+        child: Icon(LucideIcons.building2, color: Colors.white, size: size * 0.58),
       );
 }
 
 
 /// Rounded filter pill: dark when selected, outlined otherwise.
-class FilterPill extends StatelessWidget {
+class FilterPill extends StatefulWidget {
   const FilterPill({super.key, required this.label, required this.selected, required this.onTap});
   final String label;
   final bool selected;
   final VoidCallback onTap;
   @override
+  State<FilterPill> createState() => _FilterPillState();
+}
+
+class _FilterPillState extends State<FilterPill> {
+  bool _hover = false;
+  @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return Material(
-      color: selected ? p.text : p.surface,
-      shape: StadiumBorder(side: BorderSide(color: selected ? p.text : p.border)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: selected ? p.bg : p.muted)),
+    final sel = widget.selected;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: sel ? p.neutralSoft : (_hover ? p.surfaceAlt : Colors.transparent),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(widget.label, style: TextStyle(fontSize: 13, fontWeight: sel ? FontWeight.w600 : FontWeight.w500, color: sel ? p.text : p.muted)),
         ),
       ),
     );
   }
 }
-

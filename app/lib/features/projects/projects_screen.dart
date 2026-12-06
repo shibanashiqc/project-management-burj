@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -82,7 +83,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
 
     final search = TextField(
       controller: _searchCtrl,
-      decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'Search by name, code, LPO or client', isDense: true),
+      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search by name, code, LPO or client', isDense: true),
       onChanged: _onSearch,
     );
 
@@ -107,7 +108,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 _status = null;
               });
             },
-            icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
+            icon: const Icon(LucideIcons.filterX, size: 17),
             label: const Text('Reset filters'),
           ),
         ]),
@@ -123,7 +124,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             tableHeader,
             Divider(height: 1, color: p.border),
-            const EmptyState('Try a different search or status filter.', title: 'No projects found', icon: Icons.work_outline, tone: BadgeTone.brand),
+            const EmptyState('Try a different search or status filter.', title: 'No projects found', icon: LucideIcons.briefcase, tone: BadgeTone.brand),
           ]),
         );
       }
@@ -131,10 +132,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         return EmptyState(
           _search.isEmpty ? 'Projects you create or are assigned to will show up here.' : 'Try a different search or status filter.',
           title: 'No projects found',
-          icon: Icons.work_outline,
+          icon: LucideIcons.briefcase,
           tone: BadgeTone.brand,
           action: role.canManageProjects && _search.isEmpty
-              ? FilledButton.icon(onPressed: () => context.go('/projects/new'), icon: const Icon(Icons.add, size: 18), label: const Text('New project'))
+              ? FilledButton.icon(onPressed: () => context.go('/projects/new'), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('New project'))
               : null,
         );
       }
@@ -155,11 +156,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         if (wide && async.hasValue)
           OutlinedButton.icon(
             onPressed: () => _exportCsv(context, async.value!),
-            icon: const Icon(Icons.file_download_outlined, size: 18),
+            icon: const Icon(LucideIcons.download, size: 18),
             label: const Text('Export'),
           ),
         if (role.canManageProjects)
-          FilledButton.icon(onPressed: () => context.go('/projects/new'), icon: const Icon(Icons.add, size: 18), label: const Text('New project')),
+          FilledButton.icon(onPressed: () => context.go('/projects/new'), icon: const Icon(LucideIcons.plus, size: 18), label: const Text('New project')),
       ],
       children: wide
           ? [
@@ -210,10 +211,10 @@ class _SummaryStrip extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(S.radius), border: Border.all(color: p.border)),
       child: Row(children: [
-        item('Projects in view', '${list.length}', Icons.folder_outlined, BadgeTone.brand),
-        item('Ongoing', '$ongoing', Icons.construction_outlined, BadgeTone.info),
-        item('Overdue', '$overdue', Icons.warning_amber_rounded, overdue > 0 ? BadgeTone.critical : BadgeTone.neutral),
-        item('Average progress', '$avg%', Icons.donut_large_rounded, BadgeTone.success, last: true),
+        item('Projects in view', '${list.length}', LucideIcons.folder, BadgeTone.brand),
+        item('Ongoing', '$ongoing', LucideIcons.hardHat, BadgeTone.info),
+        item('Overdue', '$overdue', LucideIcons.triangleAlert, overdue > 0 ? BadgeTone.critical : BadgeTone.neutral),
+        item('Average progress', '$avg%', LucideIcons.chartPie, BadgeTone.success, last: true),
       ]),
     );
   }
@@ -236,7 +237,7 @@ class _ProjectsTable extends StatelessWidget {
             _exportCsv(context, [for (final i in sel) list[i]]);
             clear();
           },
-          icon: const Icon(Icons.file_download_outlined, size: 17),
+          icon: const Icon(LucideIcons.download, size: 17),
           label: const Text('Export selected'),
         ),
       ],
@@ -283,10 +284,10 @@ class _ProjectsTable extends StatelessWidget {
 }
 
 IconData _categoryIcon(WorkCategory? c) => switch (c) {
-      WorkCategory.grp => Icons.layers_outlined,
-      WorkCategory.fabrication => Icons.construction_outlined,
-      WorkCategory.fencing => Icons.fence_outlined,
-      null => Icons.work_outline,
+      WorkCategory.grp => LucideIcons.layers,
+      WorkCategory.fabrication => LucideIcons.hardHat,
+      WorkCategory.fencing => LucideIcons.fence,
+      null => LucideIcons.briefcase,
     };
 
 /// Mobile project card: big tap target, progress ring, key facts.
@@ -330,7 +331,7 @@ class ProjectTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(color: pal.surfaceAlt, borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
-                  Icon(Icons.event_outlined, size: 15, color: p.isOverdue ? pal.danger : pal.muted),
+                  Icon(LucideIcons.calendar, size: 15, color: p.isOverdue ? pal.danger : pal.muted),
                   const SizedBox(width: 6),
                   Text(p.isOverdue ? 'Overdue · ${fmtDate(p.expectedCompletionDate)}' : 'Due ${fmtDate(p.expectedCompletionDate)}',
                       style: context.tt.bodySmall?.copyWith(color: p.isOverdue ? pal.danger : pal.text, fontWeight: FontWeight.w600)),

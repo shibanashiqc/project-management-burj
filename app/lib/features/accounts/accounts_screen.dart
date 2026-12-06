@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
@@ -52,7 +53,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       ]),
     );
     final search = TextField(
-      decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'Search invoice number or company', isDense: true),
+      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search invoice number or company', isDense: true),
       onChanged: (v) {
         _debounce?.cancel();
         _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _search = v.trim()));
@@ -85,12 +86,12 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             tableHeader,
             Divider(height: 1, color: pal.border),
-            const EmptyState('Try another status or search.', title: 'No invoices found', icon: Icons.receipt_long_outlined, tone: BadgeTone.brand),
+            const EmptyState('Try another status or search.', title: 'No invoices found', icon: LucideIcons.receiptText, tone: BadgeTone.brand),
           ]),
         );
       }
       if (list.isEmpty) {
-        return const EmptyState('Invoices you raise against projects will appear here.', title: 'No invoices found', icon: Icons.receipt_long_outlined, tone: BadgeTone.brand);
+        return const EmptyState('Invoices you raise against projects will appear here.', title: 'No invoices found', icon: LucideIcons.receiptText, tone: BadgeTone.brand);
       }
       if (wide) {
         return DataTableCard(
@@ -143,7 +144,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
               final id = await showInvoiceForm(context, ref);
               if (id != null && context.mounted) context.go('/accounts/invoices/$id');
             },
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: const Text('New invoice'),
           ),
       ],
@@ -161,13 +162,13 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (wide)
                 ResponsiveGrid(minItemWidth: 220, children: [
-                  StatTile(label: 'Total invoiced', value: m(invoiced), icon: Icons.receipt_long_outlined, tone: BadgeTone.brand),
-                  StatTile(label: 'Received', value: m(received), icon: Icons.account_balance_wallet_outlined, tone: BadgeTone.success, footnote: '$pct% collected'),
-                  StatTile(label: 'Outstanding', value: m(outstanding), icon: Icons.hourglass_bottom_rounded, tone: BadgeTone.warning),
+                  StatTile(label: 'Total invoiced', value: m(invoiced), icon: LucideIcons.receiptText, tone: BadgeTone.brand),
+                  StatTile(label: 'Received', value: m(received), icon: LucideIcons.wallet, tone: BadgeTone.success, footnote: '$pct% collected'),
+                  StatTile(label: 'Outstanding', value: m(outstanding), icon: LucideIcons.hourglass, tone: BadgeTone.warning),
                   StatTile(
                       label: 'Overdue invoices',
                       value: '$overdue',
-                      icon: Icons.error_outline,
+                      icon: LucideIcons.circleAlert,
                       tone: overdue > 0 ? BadgeTone.critical : BadgeTone.neutral,
                       footnote: overdue > 0 ? 'Needs follow-up' : 'All on track'),
                 ])
@@ -177,7 +178,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 SizedBox(height: wide ? 20 : 14),
                 SectionCard(
                   title: 'Follow-ups this week',
-                  icon: Icons.phone_callback_outlined,
+                  icon: LucideIcons.phoneCall,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(children: [
                     for (final f in followUps)
@@ -185,7 +186,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         leading: AppAvatar(f['companyName'] as String, size: 34),
                         title: Text('${f['invoiceNumber']} · ${f['companyName']}', style: context.tt.titleSmall),
                         subtitle: Text('Follow up ${fmtDate(DateTime.parse(f['followUpDate']))} · ${m((f['totalAmount'] as num) - (f['amountReceived'] as num))} due'),
-                        trailing: Icon(Icons.chevron_right, color: pal.faint),
+                        trailing: Icon(LucideIcons.chevronRight, color: pal.faint),
                         onTap: () => context.go('/accounts/invoices/${f['id']}'),
                       ),
                   ]),
@@ -275,7 +276,7 @@ class _InvoiceCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              IconBadge(Icons.receipt_long_outlined, tone: i.isOverdue ? BadgeTone.critical : BadgeTone.brand, size: 42),
+              IconBadge(LucideIcons.receiptText, tone: i.isOverdue ? BadgeTone.critical : BadgeTone.brand, size: 42),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
