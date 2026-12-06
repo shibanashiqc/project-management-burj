@@ -122,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     const gradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF1A1A1A), Color(0xFF242424), Color(0xFF303030)],
+      colors: [Color(0xFF09090B), Color(0xFF0B1630), Color(0xFF0E2350)],
     );
 
     if (w >= 900) {
@@ -185,7 +185,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     // Mobile: immersive gradient header with the form on a rounded sheet.
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A1A),
+      backgroundColor: const Color(0xFF09090B),
       body: Container(
         decoration: const BoxDecoration(gradient: gradient),
         child: SafeArea(

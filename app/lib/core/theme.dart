@@ -200,26 +200,29 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: brightness == Brightness.dark ? const Color(0xFFF1F1F1) : const Color(0xFF303030),
-        foregroundColor: brightness == Brightness.dark ? const Color(0xFF1A1A1A) : Colors.white,
+        backgroundColor: Colors.transparent,
+        disabledBackgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        disabledForegroundColor: Colors.white70,
         textStyle: t(13, FontWeight.w600, Colors.white),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        minimumSize: const Size(0, 34),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: const Size(0, 32),
         elevation: 0,
-        shadowColor: Colors.black,
-      ).copyWith(elevation: const WidgetStatePropertyAll(1)),
+        backgroundBuilder: polarisPrimaryBackground,
+      ).copyWith(overlayColor: const WidgetStatePropertyAll(Colors.transparent)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: p.text,
-        backgroundColor: p.surface,
+        backgroundColor: Colors.transparent,
         textStyle: t(13, FontWeight.w600, p.text),
-        side: BorderSide(color: brightness == Brightness.dark ? p.border : const Color(0xFFD4D4D4)),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: radius),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        minimumSize: const Size(0, 34),
-      ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        minimumSize: const Size(0, 32),
+        backgroundBuilder: polarisSecondaryBackground,
+      ).copyWith(overlayColor: const WidgetStatePropertyAll(Colors.transparent)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: p.brand, textStyle: t(13.5, FontWeight.w600, p.brand), shape: RoundedRectangleBorder(borderRadius: radius)),
@@ -305,6 +308,50 @@ ThemeData buildTheme(Brightness brightness) {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
       TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
     }),
+  );
+}
+
+/// Polaris primary button: near-black with a bevel (light top edge, dark
+/// bottom edge) that presses in when tapped.
+Widget polarisPrimaryBackground(BuildContext context, Set<WidgetState> states, Widget? child) {
+  final pressed = states.contains(WidgetState.pressed);
+  final hovered = states.contains(WidgetState.hovered);
+  final disabled = states.contains(WidgetState.disabled);
+  final colors = disabled
+      ? const [Color(0xFF8A8A8A), Color(0xFF8A8A8A), Color(0xFF8A8A8A), Color(0xFF8A8A8A)]
+      : pressed
+          ? const [Color(0xFF111111), Color(0xFF1A1A1A), Color(0xFF1A1A1A), Color(0xFF2A2A2A)]
+          : hovered
+              ? const [Color(0xFF5C5C5C), Color(0xFF2A2A2A), Color(0xFF1F1F1F), Color(0xFF141414)]
+              : const [Color(0xFF6B6B6B), Color(0xFF3A3A3A), Color(0xFF303030), Color(0xFF1F1F1F)];
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(S.radiusSm),
+      border: Border.all(color: const Color(0xFF0F0F0F)),
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors, stops: const [0, 0.08, 0.6, 1]),
+      boxShadow: pressed || disabled ? null : const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1), blurRadius: 1)],
+    ),
+    child: child,
+  );
+}
+
+/// Polaris secondary button: white, hairline border, darker bottom edge.
+Widget polarisSecondaryBackground(BuildContext context, Set<WidgetState> states, Widget? child) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final pressed = states.contains(WidgetState.pressed);
+  final hovered = states.contains(WidgetState.hovered);
+  final base = dark ? const Color(0xFF303030) : Colors.white;
+  final bg = pressed ? (dark ? const Color(0xFF262626) : const Color(0xFFF1F1F1)) : hovered ? (dark ? const Color(0xFF383838) : const Color(0xFFFAFAFA)) : base;
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(S.radiusSm),
+      border: Border.all(color: dark ? const Color(0xFF4A4A4A) : const Color(0xFFE3E3E3)),
+      boxShadow: pressed
+          ? null
+          : [BoxShadow(color: dark ? Colors.black : const Color(0xFFB5B5B5), offset: const Offset(0, 1), blurRadius: 0)],
+    ),
+    child: child,
   );
 }
 

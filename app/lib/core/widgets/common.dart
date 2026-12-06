@@ -663,7 +663,25 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
       actions: [
         OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(
-          style: destructive ? FilledButton.styleFrom(backgroundColor: c.pal.danger, foregroundColor: Colors.white) : null,
+          style: destructive
+              ? FilledButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundBuilder: (context, states, child) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(S.radiusSm),
+                      border: Border.all(color: const Color(0xFF8E0B21)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: states.contains(WidgetState.pressed)
+                            ? const [Color(0xFFA50D25), Color(0xFFB80F2A)]
+                            : const [Color(0xFFE5485D), Color(0xFFC70A24), Color(0xFFB00820)],
+                      ),
+                    ),
+                    child: child,
+                  ),
+                )
+              : null,
           onPressed: () => Navigator.pop(c, true),
           child: Text(confirmLabel),
         ),

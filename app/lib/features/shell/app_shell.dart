@@ -46,9 +46,15 @@ class AppShell extends ConsumerWidget {
 
 /// Polaris-style admin chrome: dark top bar across the window, grey nav column.
 class _Chrome {
-  static const bar = Color(0xFF1A1A1A);
-  static const barField = Color(0xFF303030);
-  static const barFieldBorder = Color(0xFF4A4A4A);
+  static const bar = Color(0xFF0A0A0F);
+  static const gradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xFF09090B), Color(0xFF0B1630), Color(0xFF0E2350)],
+    stops: [0.0, 0.55, 1.0],
+  );
+  static const barField = Color(0x14FFFFFF);
+  static const barFieldBorder = Color(0x24FFFFFF);
   static const barText = Color(0xFFE3E3E3);
   static const barMuted = Color(0xFFB5B5B5);
 }
@@ -67,26 +73,31 @@ class _DesktopShell extends ConsumerWidget {
     final collapsed = ref.watch(sidebarCollapsedProvider) || MediaQuery.sizeOf(context).width < 1100;
     return Scaffold(
       backgroundColor: _Chrome.bar,
-      body: Column(children: [
-        const _TopBar(),
-        Expanded(
-          child: Row(children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              width: collapsed ? 64 : 240,
-              color: p.sidebar,
-              child: _Sidebar(items: items, selected: selected, collapsed: collapsed),
-            ),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(12)),
-                child: ColoredBox(color: p.bg, child: child),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: _Chrome.gradient),
+        child: Column(children: [
+          const _TopBar(),
+          // Sidebar and page share one panel with rounded top corners on both
+          // sides, so the dark header wraps it cleanly.
+          Expanded(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              child: ColoredBox(
+                color: p.sidebar,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    width: collapsed ? 64 : 240,
+                    child: _Sidebar(items: items, selected: selected, collapsed: collapsed),
+                  ),
+                  Expanded(child: ColoredBox(color: p.bg, child: child)),
+                ]),
               ),
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -225,7 +236,6 @@ class _TopBar extends ConsumerWidget {
     final company = ref.watch(settingsProvider).value?.companyName ?? 'Burj Sydney';
     return Container(
       height: 56,
-      color: _Chrome.bar,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
         SizedBox(
@@ -280,7 +290,7 @@ class _SearchBoxState extends State<_SearchBox> {
           suffixIcon: Container(
             margin: const EdgeInsets.all(6),
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(color: const Color(0xFF3D3D3D), borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(4)),
             child: const Center(widthFactor: 1, child: Text('Enter', style: TextStyle(color: _Chrome.barMuted, fontSize: 11, fontWeight: FontWeight.w600))),
           ),
           filled: true,
@@ -288,7 +298,7 @@ class _SearchBoxState extends State<_SearchBox> {
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           border: b(_Chrome.barFieldBorder),
           enabledBorder: b(_Chrome.barFieldBorder),
-          focusedBorder: b(const Color(0xFF8A8A8A)),
+          focusedBorder: b(const Color(0x66FFFFFF)),
         ),
         onSubmitted: (v) {
           if (v.trim().isEmpty) return;
@@ -621,7 +631,7 @@ class _AddButton extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3D3D3D), Color(0xFF1A1A1A)]),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B3A7A), Color(0xFF09090B)]),
               boxShadow: [BoxShadow(color: const Color(0x401A1A1A), blurRadius: 10, offset: const Offset(0, 3))],
             ),
             child: const Icon(LucideIcons.plus, color: Colors.white, size: 28),

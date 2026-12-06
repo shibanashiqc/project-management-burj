@@ -304,7 +304,7 @@ class _MobileDashboard extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF303030), Color(0xFF1A1A1A)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF09090B), Color(0xFF0B1630), Color(0xFF123170)]),
             boxShadow: [BoxShadow(color: const Color(0x261A1A1A), blurRadius: 12, offset: const Offset(0, 4))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
