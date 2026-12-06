@@ -524,9 +524,10 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      _GlassChip(icon: LucideIcons.calendarDays, label: DateFormat('EEE, d MMM').format(DateTime.now())),
+                      Flexible(child: _GlassChip(icon: LucideIcons.calendarDays, label: DateFormat('EEE, d MMM').format(DateTime.now()))),
+                      const SizedBox(width: 8),
                       const Spacer(),
-                      _GlassChip(icon: LucideIcons.shieldCheck, label: role),
+                      Flexible(child: _GlassChip(icon: LucideIcons.shieldCheck, label: role)),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -660,9 +661,13 @@ class _GlassChip extends StatelessWidget {
       children: [
         Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.8)),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.2),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.2),
+          ),
         ),
       ],
     ),
