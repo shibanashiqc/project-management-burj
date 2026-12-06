@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/auth/auth_controller.dart';
 import 'api_client.dart';
+import 'demo_api.dart';
 import 'models.dart';
 
 /// Overridden in main() once SharedPreferences has loaded.
@@ -25,9 +26,21 @@ final serverUrlProvider = NotifierProvider<ServerUrlNotifier, String>(ServerUrlN
 
 typedef ApiFactory = ApiClient Function({String? token, void Function()? onUnauthorized});
 
-/// Builds API clients for the configured server. Overridden in tests.
+/// Role being explored in demo mode, or null when signed in to a real server.
+class DemoRoleNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? role) => state = role;
+}
+
+final demoRoleProvider = NotifierProvider<DemoRoleNotifier, String?>(DemoRoleNotifier.new);
+
+/// Builds API clients for the configured server, or the offline demo data.
+/// Overridden in tests.
 final apiFactoryProvider = Provider<ApiFactory>((ref) {
   final url = ref.watch(serverUrlProvider);
+  final demo = ref.watch(demoRoleProvider);
+  if (demo != null) return ({String? token, void Function()? onUnauthorized}) => DemoApi(role: demo);
   return ({String? token, void Function()? onUnauthorized}) => ApiClient(baseUrl: url, token: token, onUnauthorized: onUnauthorized);
 });
 
@@ -39,8 +52,11 @@ final apiProvider = Provider<ApiClient>((ref) {
   );
 });
 
-/// The signed-in user. Only read this below the login gate.
-final currentUserProvider = Provider<AppUser>((ref) => ref.watch(authControllerProvider).user!);
+/// The signed-in user. Only read this below the login gate. While signing
+/// out, screens still on the way out get an empty placeholder user.
+final currentUserProvider = Provider<AppUser>(
+  (ref) => ref.watch(authControllerProvider).user ?? AppUser(id: '', name: '', role: Role.employee),
+);
 
 final settingsProvider = FutureProvider<Settings>((ref) async {
   final api = ref.watch(apiProvider);

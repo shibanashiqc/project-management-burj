@@ -125,7 +125,10 @@ class S {
   static const radius = 12.0, radiusSm = 8.0, radiusLg = 16.0;
 }
 
-ThemeData buildTheme(Brightness brightness) {
+/// [touch] gives phones larger controls (40px buttons and fields); desktop uses
+/// the compact 32px Polaris sizes.
+ThemeData buildTheme(Brightness brightness, {bool touch = false}) {
+  final ctl = touch ? 40.0 : 32.0;
   final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
   final scheme = ColorScheme.fromSeed(seedColor: p.brand, brightness: brightness).copyWith(
     primary: p.brand,
@@ -187,17 +190,24 @@ ThemeData buildTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: true,
-      fillColor: p.surface,
+      fillColor: brightness == Brightness.dark ? p.surfaceAlt : const Color(0xFFFDFDFD),
+      hoverColor: Colors.transparent,
       hintStyle: t(13, FontWeight.w400, p.faint),
+      labelStyle: t(13, FontWeight.w400, p.text),
+      errorStyle: t(12.5, FontWeight.w500, p.danger),
       border: ob(p.borderStrong),
       enabledBorder: ob(p.borderStrong),
       disabledBorder: ob(p.border),
-      focusedBorder: ob(p.brand, 2),
+      focusedBorder: ob(brightness == Brightness.dark ? p.brand : const Color(0xFF005BD3), 2),
       errorBorder: ob(p.danger),
-      focusedErrorBorder: ob(p.danger, 1.6),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      prefixIconColor: p.faint,
+      focusedErrorBorder: ob(p.danger, 2),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: touch ? 11 : 7),
+      prefixIconColor: p.muted,
+      suffixIconColor: p.muted,
+      prefixIconConstraints: BoxConstraints(minWidth: 34, minHeight: ctl - 2),
+      suffixIconConstraints: BoxConstraints(minWidth: 34, minHeight: ctl - 2),
     ),
+    dropdownMenuTheme: DropdownMenuThemeData(textStyle: t(13, FontWeight.w400, p.text)),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Colors.transparent,
@@ -206,8 +216,9 @@ ThemeData buildTheme(Brightness brightness) {
         disabledForegroundColor: Colors.white70,
         textStyle: t(13, FontWeight.w600, Colors.white),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        minimumSize: const Size(0, 32),
+        padding: EdgeInsets.symmetric(horizontal: touch ? 16 : 12, vertical: 0),
+        minimumSize: Size(0, ctl),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         elevation: 0,
         backgroundBuilder: polarisPrimaryBackground,
       ).copyWith(overlayColor: const WidgetStatePropertyAll(Colors.transparent)),
@@ -219,15 +230,37 @@ ThemeData buildTheme(Brightness brightness) {
         textStyle: t(13, FontWeight.w600, p.text),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: radius),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        minimumSize: const Size(0, 32),
+        padding: EdgeInsets.symmetric(horizontal: touch ? 14 : 12, vertical: 0),
+        minimumSize: Size(0, ctl),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundBuilder: polarisSecondaryBackground,
       ).copyWith(overlayColor: const WidgetStatePropertyAll(Colors.transparent)),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: p.brand, textStyle: t(13.5, FontWeight.w600, p.brand), shape: RoundedRectangleBorder(borderRadius: radius)),
+      style: TextButton.styleFrom(
+        foregroundColor: p.brand,
+        textStyle: t(13, FontWeight.w600, p.brand),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        minimumSize: Size(0, ctl),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
     ),
-    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: p.muted, shape: RoundedRectangleBorder(borderRadius: radius))),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: p.muted, shape: RoundedRectangleBorder(borderRadius: radius), minimumSize: Size(ctl, ctl), padding: EdgeInsets.zero),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        minimumSize: Size(0, ctl),
+        textStyle: t(13, FontWeight.w600, p.text),
+        selectedBackgroundColor: p.neutralSoft,
+        selectedForegroundColor: p.text,
+        foregroundColor: p.muted,
+        side: BorderSide(color: p.border),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    ),
     chipTheme: ChipThemeData(
       backgroundColor: p.surface,
       selectedColor: p.brandSoft,

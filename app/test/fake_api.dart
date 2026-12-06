@@ -45,7 +45,7 @@ class MemoryTokenStore implements TokenStore {
   Future<void> write(String t) async => token = t;
 }
 
-Future<List<Override>> testOverrides(FakeApi api, {String? token}) async {
+Future<List<Override>> testOverrides(ApiClient api, {String? token}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   return [

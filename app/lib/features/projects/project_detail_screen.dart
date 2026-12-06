@@ -260,11 +260,22 @@ class _DetailHeader extends StatelessWidget {
     if (!wide) {
       return Container(
         color: pal.bg,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p.code} · ${p.clientName}', style: context.tt.labelSmall?.copyWith(color: pal.brand), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Row(children: [
+                Flexible(
+                  child: Text('${p.code} · ${p.clientName}',
+                      style: context.tt.labelSmall?.copyWith(color: pal.brand), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                if (canEdit)
+                  InkWell(
+                    onTap: () => context.go('/projects/${p.id}/edit'),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), child: Icon(LucideIcons.pencil, size: 14, color: pal.muted)),
+                  ),
+              ]),
               const SizedBox(height: 4),
               Text(p.name, style: context.tt.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 8),
@@ -272,11 +283,7 @@ class _DetailHeader extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 12),
-          Column(children: [
-            ProgressRing(p.progress, size: 56, stroke: 5),
-            if (canEdit)
-              IconButton(tooltip: 'Edit project', onPressed: () => context.go('/projects/${p.id}/edit'), icon: Icon(LucideIcons.pencil, size: 20, color: pal.muted)),
-          ]),
+          ProgressRing(p.progress, size: 56, stroke: 5),
         ]),
       );
     }

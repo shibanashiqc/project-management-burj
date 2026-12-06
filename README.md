@@ -94,6 +94,22 @@ The server address is set on the sign-in screen. To bake a default into a build:
 `API_URL=http://localhost:3000 ADMIN_PASSWORD=... flutter test test/api_contract_test.dart`
 runs the app's data layer against a live backend.
 
+### Demo mode (no server)
+
+On the sign-in screen, tap **Explore demo, no server needed** and pick a login
+type (Main Admin, Project Manager, Site Supervisor or Accounts). The app then
+runs on built-in sample projects, invoices and alerts, so you can click through
+every screen on a phone or PC without the backend. Changes are kept in memory
+only and are cleared when you exit the demo (yellow **Demo mode** badge in the
+header). Files cannot be opened in demo mode.
+
+Design screenshots of every main screen (desktop and phone, light and dark)
+can be regenerated with:
+
+```bash
+SCREENSHOTS=1 flutter test test/screenshots_test.dart --update-goldens
+```
+
 ### Release builds
 
 The **App CI and builds** GitHub workflow tests the app, then builds:

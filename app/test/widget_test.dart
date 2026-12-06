@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:burj_pm/core/api_client.dart';
+
 import 'fake_api.dart';
 
 Future<FakeApi> pumpApp(WidgetTester tester, {required String role, String? token = 'tok', Size size = const Size(1400, 900), Map<String, Object? Function(Object?)> extra = const {}}) async {
@@ -160,5 +162,42 @@ void main() {
     expect(find.text('Client / company is required'), findsOneWidget);
     expect(find.text('Project name is required'), findsOneWidget);
     expect(find.text('Worker One'), findsOneWidget);
+  });
+
+  testWidgets('demo mode works without a server for every role', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // A real client pointed at nothing: any call that reaches it would fail.
+    final overrides = await testOverrides(ApiClient(baseUrl: 'http://127.0.0.1:9'), token: null);
+    await tester.pumpWidget(ProviderScope(overrides: overrides.where((o) => o != overrides.last).toList(), child: const BurjApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('demo-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-ADMIN')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^Good (morning|afternoon|evening), Aisha$')), findsOneWidget);
+    expect(find.text('Demo mode · Exit'), findsOneWidget);
+
+    for (final page in ['Projects', 'Clients', 'Accounts', 'Team', 'Alerts', 'Settings']) {
+      await tester.tap(find.text(page).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: page);
+    }
+
+    await tester.tap(find.text('Projects').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Roof GRP water tanks', findRichText: true).first);
+    await tester.pumpAndSettle();
+    for (final tab in ['Tasks', 'Site work', 'Files', 'Finance', 'Close & review']) {
+      await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text(tab)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+
+    await tester.tap(find.text('Demo mode · Exit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 }

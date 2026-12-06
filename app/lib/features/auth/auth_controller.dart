@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api_client.dart';
+import '../../core/demo_api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 
@@ -65,7 +66,20 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(AuthStatus.signedIn, token: token, user: AppUser.fromJson(res['user']));
   }
 
+  /// Signs in to the offline demo as one of the four roles. Nothing is sent
+  /// to a server and nothing is saved on the device.
+  void startDemo(String role) {
+    DemoApi.reset();
+    ref.read(demoRoleProvider.notifier).set(role);
+    state = AuthState(AuthStatus.signedIn, token: 'demo', user: AppUser.fromJson(DemoApi(role: role).me));
+  }
+
   Future<void> logout() async {
+    if (ref.read(demoRoleProvider) != null) {
+      ref.read(demoRoleProvider.notifier).set(null);
+      state = const AuthState(AuthStatus.signedOut);
+      return;
+    }
     await ref.read(tokenStoreProvider).clear();
     state = const AuthState(AuthStatus.signedOut);
   }

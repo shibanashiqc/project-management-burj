@@ -95,7 +95,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
           child: SizedBox(
             width: wide ? 360 : double.infinity,
             child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search clients', isDense: true),
+              decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 16), hintText: 'Search clients', isDense: true),
               onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
             ),
           ),
@@ -177,7 +177,7 @@ class _ClientCard extends ConsumerWidget {
         Divider(height: 1, color: p.border),
         const SizedBox(height: 10),
         Row(children: [
-          StatusBadge('${c.projectCount} ${c.projectCount == 1 ? 'project' : 'projects'}', tone: c.projectCount > 0 ? BadgeTone.brand : BadgeTone.neutral),
+          Flexible(child: StatusBadge('${c.projectCount} ${c.projectCount == 1 ? 'project' : 'projects'}', tone: c.projectCount > 0 ? BadgeTone.brand : BadgeTone.neutral)),
           const Spacer(),
           TextButton(onPressed: () => context.go('/projects?search=${Uri.encodeQueryComponent(c.companyName)}'), child: const Text('View projects')),
         ]),

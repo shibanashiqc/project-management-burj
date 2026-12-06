@@ -53,7 +53,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       ]),
     );
     final search = TextField(
-      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search invoice number or company', isDense: true),
+      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 16), hintText: 'Search invoice number or company', isDense: true),
       onChanged: (v) {
         _debounce?.cancel();
         _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _search = v.trim()));

@@ -27,6 +27,11 @@ class BurjApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       themeAnimationDuration: const Duration(milliseconds: 250),
       routerConfig: ref.watch(routerProvider),
+      // Phones get touch-sized controls; desktop keeps compact admin sizes.
+      builder: (context, child) {
+        if (MediaQuery.sizeOf(context).width >= 900) return child!;
+        return Theme(data: buildTheme(Theme.of(context).brightness, touch: true), child: child!);
+      },
     );
   }
 }

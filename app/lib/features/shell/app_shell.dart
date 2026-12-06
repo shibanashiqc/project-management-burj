@@ -251,6 +251,7 @@ class _TopBar extends ConsumerWidget {
         ),
         Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: _SearchBox()))),
         const SizedBox(width: 16),
+        if (ref.watch(demoRoleProvider) != null) ...[const _DemoPill(), const SizedBox(width: 8)],
         _ThemeButton(),
         _BellButton(unread: unread),
         const SizedBox(width: 6),
@@ -323,9 +324,8 @@ class _ThemeButton extends ConsumerWidget {
 }
 
 class _BellButton extends StatelessWidget {
-  const _BellButton({required this.unread, this.color});
+  const _BellButton({required this.unread});
   final int unread;
-  final Color? color;
   @override
   Widget build(BuildContext context) => IconButton(
         tooltip: 'Alerts',
@@ -334,7 +334,7 @@ class _BellButton extends StatelessWidget {
           isLabelVisible: unread > 0,
           label: Text('$unread'),
           backgroundColor: context.pal.danger,
-          child: Icon(LucideIcons.bell, size: 18, color: color ?? _Chrome.barText),
+          child: const Icon(LucideIcons.bell, size: 18, color: _Chrome.barText),
         ),
       );
 }
@@ -426,38 +426,54 @@ class _MobileShell extends ConsumerWidget {
     final current = items[selected];
     final tabIndex = tabs.indexWhere((t) => t.path == current.path);
     final isRoot = items.any((i) => i.path == location);
+    final demo = ref.watch(demoRoleProvider) != null;
 
     return Scaffold(
       extendBody: true,
+      backgroundColor: const Color(0xFF0B1630),
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(60),
-        child: Container(
-          color: p.bg,
+        preferredSize: Size.fromHeight(demo ? 102 : 60),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: _Chrome.gradient),
           child: SafeArea(
             bottom: false,
-            child: SizedBox(
-              height: 60,
-              child: Row(children: [
-                const SizedBox(width: 8),
-                if (!isRoot)
-                  IconButton(onPressed: () => context.canPop() ? context.pop() : context.go(current.path), icon: Icon(LucideIcons.chevronLeft, size: 20, color: p.text))
-                else ...[
-                  const SizedBox(width: 8),
-                  const BrandMark(size: 30),
-                ],
-                const SizedBox(width: 10),
-                Expanded(child: Text(isRoot ? current.label : titleFor(location), style: context.tt.titleLarge, overflow: TextOverflow.ellipsis)),
-                _BellButton(unread: unread, color: p.text),
-                GestureDetector(
-                  onTap: () => _showMore(context, ref),
-                  child: Padding(padding: const EdgeInsets.fromLTRB(4, 4, 16, 4), child: AppAvatar(user.name, size: 34)),
-                ),
-              ]),
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                height: 60,
+                child: Row(children: [
+                  const SizedBox(width: 4),
+                  if (!isRoot)
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => context.canPop() ? context.pop() : context.go(current.path),
+                      icon: const Icon(LucideIcons.chevronLeft, size: 22, color: Colors.white),
+                    )
+                  else ...[
+                    const SizedBox(width: 12),
+                    const BrandMark(size: 30),
+                  ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(isRoot ? current.label : titleFor(location),
+                        style: context.tt.titleLarge?.copyWith(color: Colors.white, fontSize: 17), overflow: TextOverflow.ellipsis),
+                  ),
+                  _BellButton(unread: unread),
+                  GestureDetector(
+                    onTap: () => _showMore(context, ref),
+                    child: Padding(padding: const EdgeInsets.fromLTRB(4, 4, 14, 4), child: AppAvatar(user.name, size: 32)),
+                  ),
+                ]),
+              ),
+              if (demo) const _DemoBanner(),
+            ]),
           ),
         ),
       ),
-      body: child,
+      // Page sheet with rounded top corners tucked under the gradient header.
+      body: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+        child: ColoredBox(color: p.bg, child: child),
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -637,5 +653,53 @@ class _AddButton extends StatelessWidget {
             child: const Icon(LucideIcons.plus, color: Colors.white, size: 28),
           ),
         ),
+      );
+}
+
+/// Shown while exploring sample data, with a way back to the real sign-in.
+class _DemoPill extends ConsumerWidget {
+  const _DemoPill();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Tooltip(
+        message: 'You are exploring sample data. Nothing is sent to a server.',
+        child: Material(
+          color: const Color(0xFFFFE600),
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => ref.read(authControllerProvider.notifier).logout(),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(LucideIcons.flaskConical, size: 14, color: Color(0xFF4F4700)),
+                SizedBox(width: 6),
+                Text('Demo mode · Exit', style: TextStyle(color: Color(0xFF4F4700), fontSize: 12, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _DemoBanner extends ConsumerWidget {
+  const _DemoBanner();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+        height: 34,
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        padding: const EdgeInsets.only(left: 12),
+        decoration: BoxDecoration(color: const Color(0xFFFFE600), borderRadius: BorderRadius.circular(10)),
+        child: Row(children: [
+          const Icon(LucideIcons.flaskConical, size: 14, color: Color(0xFF4F4700)),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('Demo mode: sample data only', style: TextStyle(color: Color(0xFF4F4700), fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ),
+          TextButton(
+            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFF4F4700), minimumSize: const Size(0, 30)),
+            child: const Text('Exit'),
+          ),
+        ]),
       );
 }

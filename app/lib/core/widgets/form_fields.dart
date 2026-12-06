@@ -74,8 +74,8 @@ class _Labeled extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
-        const SizedBox(height: 6),
+        Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 4),
         child,
       ]);
 }
@@ -95,6 +95,9 @@ class DropdownField<T> extends StatelessWidget {
         child: DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
+          isDense: true,
+          icon: const Icon(LucideIcons.chevronsUpDown, size: 16),
+          borderRadius: BorderRadius.circular(10),
           items: [for (final i in items) DropdownMenuItem(value: i, child: Text(itemLabel?.call(i) ?? i.toString(), overflow: TextOverflow.ellipsis))],
           onChanged: onChanged,
           validator: (v) => required && v == null ? '$label is required' : null,

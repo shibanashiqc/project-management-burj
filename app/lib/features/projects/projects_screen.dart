@@ -83,7 +83,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
 
     final search = TextField(
       controller: _searchCtrl,
-      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 20), hintText: 'Search by name, code, LPO or client', isDense: true),
+      decoration: const InputDecoration(prefixIcon: Icon(LucideIcons.search, size: 16), hintText: 'Search by name, code, LPO or client', isDense: true),
       onChanged: _onSearch,
     );
 
