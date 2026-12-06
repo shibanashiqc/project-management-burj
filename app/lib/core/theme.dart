@@ -299,8 +299,9 @@ ThemeData buildTheme(Brightness brightness, {bool touch = false}) {
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.radiusLg)),
-      titleTextStyle: t(17, FontWeight.w600, p.text),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      titleTextStyle: t(14, FontWeight.w600, p.text),
+      barrierColor: const Color(0x80000000),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: p.surface,
@@ -311,7 +312,14 @@ ThemeData buildTheme(Brightness brightness, {bool touch = false}) {
       textStyle: t(13.5, FontWeight.w500, p.text),
     ),
     drawerTheme: DrawerThemeData(backgroundColor: p.sidebar, surfaceTintColor: Colors.transparent),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.surface, surfaceTintColor: Colors.transparent, showDragHandle: true),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: false,
+      modalBarrierColor: const Color(0x80000000),
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: p.text,

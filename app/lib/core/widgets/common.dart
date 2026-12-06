@@ -5,6 +5,9 @@ import '../api_client.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'charts.dart';
+import 'modal.dart';
+
+export 'modal.dart';
 
 enum BadgeTone { success, info, warning, attention, critical, neutral, brand, violet }
 
@@ -657,9 +660,11 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
 Future<bool> confirm(BuildContext context, String title, String message, {String confirmLabel = 'Confirm', bool destructive = false}) async {
   final r = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AppDialog(
+      maxWidth: 480,
+      icon: destructive ? const IconBadge(LucideIcons.triangleAlert, tone: BadgeTone.critical, size: 32) : null,
       title: Text(title),
-      content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: Text(message, style: c.tt.bodyMedium?.copyWith(color: c.pal.muted))),
+      content: Text(message, style: c.tt.bodyMedium?.copyWith(color: c.pal.muted, height: 1.5)),
       actions: [
         OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(
@@ -673,9 +678,7 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: states.contains(WidgetState.pressed)
-                            ? const [Color(0xFFA50D25), Color(0xFFB80F2A)]
-                            : const [Color(0xFFE5485D), Color(0xFFC70A24), Color(0xFFB00820)],
+                        colors: states.contains(WidgetState.pressed) ? const [Color(0xFFA50D25), Color(0xFFB80F2A)] : const [Color(0xFFE5485D), Color(0xFFC70A24), Color(0xFFB00820)],
                       ),
                     ),
                     child: child,

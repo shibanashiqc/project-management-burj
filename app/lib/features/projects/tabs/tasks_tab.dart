@@ -92,7 +92,7 @@ class TasksTab extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => AppDialog(
           title: Text(t.title),
           content: SizedBox(
             width: 380,
@@ -102,7 +102,7 @@ class TasksTab extends ConsumerWidget {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
           ],
         ),
@@ -131,7 +131,7 @@ class TasksTab extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => AppDialog(
           title: Text(t == null ? 'Add task' : 'Edit task'),
           content: SizedBox(
             width: 520,
@@ -157,7 +157,7 @@ class TasksTab extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => form.currentState!.validate() ? Navigator.pop(c, true) : null, child: const Text('Save')),
           ],
         ),

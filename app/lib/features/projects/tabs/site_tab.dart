@@ -105,7 +105,7 @@ class _DailyReports extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => AppDialog(
           title: const Text('Daily report'),
           content: SizedBox(
             width: 520,
@@ -137,7 +137,7 @@ class _DailyReports extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => form.currentState!.validate() ? Navigator.pop(c, true) : null, child: const Text('Save')),
           ],
         ),
@@ -231,7 +231,7 @@ class _Purchases extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => AppDialog(
           title: const Text('Add purchase'),
           content: SizedBox(
             width: 520,
@@ -251,7 +251,7 @@ class _Purchases extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => form.currentState!.validate() ? Navigator.pop(c, true) : null, child: const Text('Save')),
           ],
         ),
@@ -294,11 +294,11 @@ class _Snags extends ConsumerWidget {
                 final ctrl = TextEditingController();
                 final ok = await showDialog<bool>(
                   context: context,
-                  builder: (c) => AlertDialog(
+                  builder: (c) => AppDialog(
                     title: const Text('Add snag'),
                     content: SizedBox(width: 420, child: LabeledField(label: 'Description', controller: ctrl, maxLines: 3)),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                      OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim().length >= 2), child: const Text('Add')),
                     ],
                   ),

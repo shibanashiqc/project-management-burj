@@ -155,7 +155,7 @@ class _LifecycleCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => AppDialog(
           title: Text(label),
           content: SizedBox(
             width: 400,
@@ -165,7 +165,7 @@ class _LifecycleCard extends ConsumerWidget {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(label)),
           ],
         ),

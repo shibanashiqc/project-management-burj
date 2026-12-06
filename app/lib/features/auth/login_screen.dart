@@ -51,47 +51,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ('SUPERVISOR', 'Site Supervisor', 'Own sites: daily reports, photos, snags', LucideIcons.hardHat),
       ('ACCOUNTS', 'Accounts', 'Invoices, payments, expenses and profit', LucideIcons.receiptText),
     ];
-    final role = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 520),
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Explore the demo', style: c.tt.titleLarge),
-            const SizedBox(height: 4),
-            Text('Pick a login type. You will see sample projects, invoices and alerts. Nothing is sent to a server.', style: c.tt.bodySmall),
-            const SizedBox(height: 14),
-            for (final (api, label, desc, icon) in roles)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: c.pal.surface,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.pal.border)),
-                  child: InkWell(
-                    key: Key('demo-$api'),
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => Navigator.pop(c, api),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(children: [
-                        IconBadge(icon, tone: BadgeTone.info, size: 38),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(label, style: c.tt.titleSmall),
-                            Text(desc, style: c.tt.bodySmall),
-                          ]),
-                        ),
-                        Icon(LucideIcons.chevronRight, size: 18, color: c.pal.faint),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-        ),
+    final role = await showAppSheet<String>(
+      context,
+      title: 'Explore the demo',
+      subtitle: 'Pick a login type. You will see sample projects, invoices and alerts. Nothing is sent to a server.',
+      builder: (c) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (api, label, desc, icon) in roles)
+            SheetOption(key: Key('demo-$api'), icon: icon, iconBg: c.pal.brandSoft, iconFg: c.pal.brand, title: label, description: desc, onTap: () => Navigator.pop(c, api)),
+        ],
       ),
     );
     if (role != null) ref.read(authControllerProvider.notifier).startDemo(role);
@@ -101,14 +71,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final ctrl = TextEditingController(text: ref.read(serverUrlProvider));
     final url = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         title: const Text('Server address'),
         content: SizedBox(
           width: 400,
           child: LabeledField(label: 'API URL', controller: ctrl, hint: 'https://pm.yourcompany.com'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          OutlinedButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('Save')),
         ],
       ),

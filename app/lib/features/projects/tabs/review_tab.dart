@@ -151,11 +151,11 @@ class _ReviewTabState extends ConsumerState<ReviewTab> {
     final remarks = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
         title: const Text('Close project'),
         content: SizedBox(width: 420, child: LabeledField(label: 'Closing remarks (approvals, costs)', controller: remarks, maxLines: 3)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Close project')),
         ],
       ),

@@ -47,7 +47,7 @@ class _InvoiceDialogState extends ConsumerState<_InvoiceDialog> {
     final vat = (subtotal * vatRate / 100 * 100).roundToDouble() / 100;
     final projects = widget.projectId == null ? ref.watch(projectsProvider((status: null, search: null, clientId: null))).value ?? const <Project>[] : const <Project>[];
 
-    return AlertDialog(
+    return AppDialog(
       title: Text(i == null ? 'New invoice' : 'Edit invoice ${i!.invoiceNumber}'),
       content: SizedBox(
         width: 600,
@@ -98,7 +98,7 @@ class _InvoiceDialogState extends ConsumerState<_InvoiceDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
       ],
     );

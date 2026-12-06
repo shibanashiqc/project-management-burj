@@ -19,7 +19,7 @@ Future<Client?> showClientDialog(BuildContext context, WidgetRef ref, [Client? e
 
   final ok = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AppDialog(
       title: Text(existing == null ? 'New client' : 'Edit client'),
       content: SizedBox(
         width: 560,
@@ -44,7 +44,7 @@ Future<Client?> showClientDialog(BuildContext context, WidgetRef ref, [Client? e
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => form.currentState!.validate() ? Navigator.pop(c, true) : null, child: const Text('Save')),
       ],
     ),

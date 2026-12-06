@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -300,42 +302,7 @@ class _MobileDashboard extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(dashboardProvider),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [
         // Hero card
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF09090B), Color(0xFF0B1630), Color(0xFF123170)]),
-            boxShadow: [BoxShadow(color: const Color(0x261A1A1A), blurRadius: 12, offset: const Offset(0, 4))],
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_greeting()},', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
-            Text(user.name.split(' ').first, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
-            const SizedBox(height: 18),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${d.active}', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w700, height: 1)),
-                  const SizedBox(height: 4),
-                  Text('active projects', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
-                ]),
-              ),
-              SizedBox(
-                width: 76,
-                height: 76,
-                child: Stack(fit: StackFit.expand, children: [
-                  CircularProgressIndicator(value: 1, strokeWidth: 7, color: Colors.white.withValues(alpha: 0.2)),
-                  CircularProgressIndicator(value: d.taskPct / 100, strokeWidth: 7, color: Colors.white, strokeCap: StrokeCap.round),
-                  Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('${d.taskPct}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
-                      Text('tasks', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 10)),
-                    ]),
-                  ),
-                ]),
-              ),
-            ]),
-          ]),
-        ),
+        _HeroCard(d: d, firstName: user.name.split(' ').first, role: user.role.label),
         const SizedBox(height: 18),
         // Status pills
         SizedBox(
@@ -500,4 +467,338 @@ class _MobileProjectCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Mobile dashboard hero: deep navy gradient with soft glows and a dot pattern,
+/// greeting with date and role, the active-project count, a gradient task ring,
+/// and quick stat chips for what needs attention.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.d, required this.firstName, required this.role});
+  final _Dash d;
+  final String firstName, role;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = Colors.white;
+    final soft = white.withValues(alpha: 0.72);
+    final openTasks = (d.tasks['PENDING'] as int) + (d.tasks['IN_PROGRESS'] as int);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0B1E4F).withValues(alpha: context.isDark ? 0.5 : 0.28),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
+            spreadRadius: -6,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF070A14), Color(0xFF0C1A3D), Color(0xFF15367F)], stops: [0, 0.55, 1]),
+                ),
+              ),
+            ),
+            const Positioned(top: -70, right: -50, child: _Glow(size: 220, color: Color(0xFF3B82F6), alpha: 0.45)),
+            const Positioned(bottom: -90, left: -60, child: _Glow(size: 220, color: Color(0xFF8B5CF6), alpha: 0.28)),
+            const Positioned.fill(child: CustomPaint(painter: _DotsPainter())),
+            // Fine highlight along the top edge.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: white.withValues(alpha: 0.09)),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _GlassChip(icon: LucideIcons.calendarDays, label: DateFormat('EEE, d MMM').format(DateTime.now())),
+                      const Spacer(),
+                      _GlassChip(icon: LucideIcons.shieldCheck, label: role),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    '${_greeting()},',
+                    style: TextStyle(color: soft, fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    firstName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.15),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  '${d.active}',
+                                  style: TextStyle(color: white, fontSize: 44, fontWeight: FontWeight.w700, height: 1, letterSpacing: -1.5),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'active\nprojects',
+                                    style: TextStyle(color: soft, fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text('${d.work['ongoing']} ongoing · ${d.work['pending']} planned', style: TextStyle(color: white.withValues(alpha: 0.6), fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      _GradientRing(percent: d.taskPct, size: 92, stroke: 9),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(height: 1, color: white.withValues(alpha: 0.1)),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _HeroStat(value: '${d.overdue.length}', label: 'Overdue', dot: const Color(0xFFF87171), onTap: () => context.go('/projects?status=ONGOING')),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _HeroStat(value: '${d.upcoming.length}', label: 'Due soon', dot: const Color(0xFFFBBF24), onTap: () => context.go('/projects')),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _HeroStat(value: '$openTasks', label: 'Open tasks', dot: const Color(0xFF34D399), onTap: () => context.go('/projects')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size, required this.color, required this.alpha});
+  final double size, alpha;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            color.withValues(alpha: alpha),
+            color.withValues(alpha: 0),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gap = 16.0;
+    for (double y = gap / 2; y < size.height; y += gap) {
+      for (double x = gap / 2; x < size.width; x += gap) {
+        // Fade the pattern in towards the top-right corner.
+        final t = ((x / size.width) * 0.7 + (1 - y / size.height) * 0.3).clamp(0.0, 1.0);
+        final paint = Paint()..color = Colors.white.withValues(alpha: 0.075 * t * t);
+        canvas.drawCircle(Offset(x, y), 0.9, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _GlassChip extends StatelessWidget {
+  const _GlassChip({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.8)),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.2),
+        ),
+      ],
+    ),
+  );
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.value, required this.label, required this.dot, this.onTap});
+  final String value, label;
+  final Color dot;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white.withValues(alpha: 0.07),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, height: 1.1),
+            ),
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 6)],
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Progress ring with a translucent track and a blue → violet → green sweep.
+class _GradientRing extends StatelessWidget {
+  const _GradientRing({required this.percent, this.size = 88, this.stroke = 9});
+  final int percent;
+  final double size, stroke;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: percent.clamp(0, 100) / 100),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => CustomPaint(
+        painter: _RingPainter(v, stroke),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${(v * 100).round()}%',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 19, height: 1.1, letterSpacing: -0.4),
+              ),
+              Text('tasks done', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 9.5, height: 1.3)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.stroke);
+  final double value, stroke;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final arcRect = rect.deflate(stroke / 2);
+    canvas.drawArc(
+      arcRect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = Colors.white.withValues(alpha: 0.12),
+    );
+    if (value <= 0) return;
+    final sweep = math.pi * 2 * value;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..shader = const SweepGradient(
+        colors: [Color(0xFF60A5FA), Color(0xFFA78BFA), Color(0xFF34D399), Color(0xFF60A5FA)],
+        stops: [0, 0.45, 0.85, 1],
+        transform: GradientRotation(-math.pi / 2),
+      ).createShader(rect);
+    // Soft glow under the arc.
+    canvas.drawArc(
+      arcRect,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF60A5FA).withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawArc(arcRect, -math.pi / 2, sweep, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.value != value || old.stroke != stroke;
 }

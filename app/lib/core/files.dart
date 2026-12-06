@@ -42,14 +42,18 @@ Future<bool> pickAndUpload(
   final isPhone = Platform.isAndroid || Platform.isIOS;
   _Source? source = _Source.files;
   if (isPhone) {
-    source = await showModalBottomSheet<_Source>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(LucideIcons.camera), title: const Text('Take photo'), onTap: () => Navigator.pop(c, _Source.camera)),
-          ListTile(leading: const Icon(LucideIcons.images), title: const Text('Choose photos'), onTap: () => Navigator.pop(c, _Source.gallery)),
-          ListTile(leading: const Icon(LucideIcons.paperclip), title: const Text('Choose file'), onTap: () => Navigator.pop(c, _Source.files)),
-        ]),
+    source = await showAppSheet<_Source>(
+      context,
+      title: 'Add attachment',
+      subtitle: 'Photos and documents up to 25 MB each',
+      builder: (c) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetOption(icon: LucideIcons.camera, title: 'Take photo', description: 'Use the camera', onTap: () => Navigator.pop(c, _Source.camera)),
+          SheetOption(icon: LucideIcons.images, title: 'Choose photos', description: 'Pick one or more from the gallery', onTap: () => Navigator.pop(c, _Source.gallery)),
+          SheetOption(icon: LucideIcons.paperclip, title: 'Choose file', description: 'PDF, Excel, Word or images', onTap: () => Navigator.pop(c, _Source.files)),
+        ],
       ),
     );
   }

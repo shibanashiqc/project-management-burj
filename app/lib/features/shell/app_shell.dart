@@ -500,53 +500,43 @@ class _MobileShell extends ConsumerWidget {
   }
 
   void _showMore(BuildContext context, WidgetRef ref) {
-    final p = context.pal;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              AppAvatar(user.name, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user.name, style: c.tt.titleMedium),
-                  const SizedBox(height: 2),
-                  StatusBadge(user.role.label, tone: BadgeTone.brand, dot: false),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 16),
-            for (final i in items.where((i) => !_tabs.contains(i)))
-              ListTile(
-                leading: IconBadge(i.icon, tone: BadgeTone.brand, size: 36),
-                title: Text(i.label),
-                trailing: Icon(LucideIcons.chevronRight, color: p.faint),
-                onTap: () {
-                  Navigator.pop(c);
-                  context.go(i.path);
-                },
-              ),
-            ListTile(
-              leading: IconBadge(c.isDark ? LucideIcons.sun : LucideIcons.moon, size: 36),
-              title: Text(c.isDark ? 'Light mode' : 'Dark mode'),
+    showAppSheet<void>(
+      context,
+      title: user.name,
+      subtitle: user.role.label,
+      leading: AppAvatar(user.name, size: 44),
+      builder: (c) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final i in items.where((i) => !_tabs.contains(i)))
+            SheetOption(
+              icon: i.icon,
+              title: i.label,
               onTap: () {
                 Navigator.pop(c);
-                ref.read(themeModeProvider.notifier).toggle(Theme.of(context).brightness);
+                context.go(i.path);
               },
             ),
-            ListTile(
-              leading: const IconBadge(LucideIcons.logOut, tone: BadgeTone.critical, size: 36),
-              title: Text('Sign out', style: TextStyle(color: p.danger)),
-              onTap: () {
-                Navigator.pop(c);
-                ref.read(authControllerProvider.notifier).logout();
-              },
-            ),
-          ]),
-        ),
+          SheetOption(
+            icon: c.isDark ? LucideIcons.sun : LucideIcons.moon,
+            title: c.isDark ? 'Light mode' : 'Dark mode',
+            onTap: () {
+              Navigator.pop(c);
+              ref.read(themeModeProvider.notifier).toggle(Theme.of(context).brightness);
+            },
+          ),
+          const SizedBox(height: 4),
+          SheetOption(
+            icon: LucideIcons.logOut,
+            title: 'Sign out',
+            danger: true,
+            onTap: () {
+              Navigator.pop(c);
+              ref.read(authControllerProvider.notifier).logout();
+            },
+          ),
+        ],
       ),
     );
   }
@@ -560,48 +550,51 @@ class _MobileShell extends ConsumerWidget {
       if (role.canManageProjects) (LucideIcons.building2, 'New client', 'Company, TRN and contacts', BadgeTone.info, () => context.go('/clients')),
       (LucideIcons.bell, 'Alerts', 'Deadlines, payments and more', BadgeTone.warning, () => context.go('/notifications')),
     ];
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Quick actions', style: c.tt.titleLarge),
-            const SizedBox(height: 12),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.45,
-              children: [
-                for (final a in actions)
-                  Material(
-                    color: c.pal.surfaceAlt,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: c.pal.border)),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        Navigator.pop(c);
-                        a.$5();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          IconBadge(a.$1, tone: a.$4, size: 38),
-                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(a.$2, style: c.tt.titleSmall),
-                            Text(a.$3, style: c.tt.bodySmall?.copyWith(fontSize: 11.5), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ]),
-                        ]),
+    showAppSheet<void>(
+      context,
+      title: 'Quick actions',
+      subtitle: 'Start something new in one tap',
+      builder: (c) => GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.45,
+        children: [
+          for (final a in actions)
+            Material(
+              color: c.pal.surfaceAlt,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: c.pal.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  Navigator.pop(c);
+                  a.$5();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconBadge(a.$1, tone: a.$4, size: 38),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a.$2, style: c.tt.titleSmall),
+                          Text(a.$3, style: c.tt.bodySmall?.copyWith(fontSize: 11.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
-          ]),
-        ),
+        ],
       ),
     );
   }

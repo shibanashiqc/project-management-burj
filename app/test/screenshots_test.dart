@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:burj_pm/core/demo_api.dart';
 import 'package:burj_pm/core/router.dart';
+import 'package:burj_pm/core/widgets/common.dart' show confirm;
 import 'package:burj_pm/main.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +34,7 @@ Future<void> _loadFonts() async {
   await (FontLoader('MaterialIcons')..addFont(bytes('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
 }
 
-Future<void> _shoot(WidgetTester tester, {required String name, required Size size, required bool dark, String path = '/', bool loggedIn = true}) async {
+Future<void> _shoot(WidgetTester tester, {required String name, required Size size, required bool dark, String path = '/', bool loggedIn = true, Future<void> Function(WidgetTester)? action}) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -49,6 +50,10 @@ Future<void> _shoot(WidgetTester tester, {required String name, required Size si
     await tester.pumpAndSettle();
   }
   await tester.pump(const Duration(seconds: 2));
+  if (action != null) {
+    await action(tester);
+    await tester.pumpAndSettle();
+  }
   await expectLater(find.byType(BurjApp), matchesGoldenFile('screenshots/$name.png'));
 }
 
@@ -75,5 +80,22 @@ void main() {
       testWidgets('desktop $name $mode', (t) => _shoot(t, name: 'desktop_${name}_$mode', size: desktop, dark: dark, path: path, loggedIn: loggedIn), skip: !_enabled);
       testWidgets('phone $name $mode', (t) => _shoot(t, name: 'phone_${name}_$mode', size: phone, dark: dark, path: path, loggedIn: loggedIn), skip: !_enabled);
     }
+  }
+
+  // Modals and sheets.
+  Future<void> newClient(WidgetTester t) async => t.tap(find.text('New client').first);
+  Future<void> destructive(WidgetTester t) async {
+    confirm(t.element(find.byType(Scaffold).first), 'Delete invoice INV-0004?', 'The invoice and its payment history will be removed. This cannot be undone.', destructive: true, confirmLabel: 'Delete invoice');
+  }
+  Future<void> quickAdd(WidgetTester t) async => t.tap(find.byKey(const Key('quick-add')));
+  Future<void> demoSheet(WidgetTester t) async => t.tap(find.byKey(const Key('demo-button')));
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'light';
+    for (final (device, size) in [('desktop', desktop), ('phone', phone)]) {
+      testWidgets('$device modal $mode', (t) => _shoot(t, name: '${device}_modal_$mode', size: size, dark: dark, path: '/clients', action: newClient), skip: !_enabled);
+      testWidgets('$device confirm $mode', (t) => _shoot(t, name: '${device}_confirm_$mode', size: size, dark: dark, path: '/accounts', action: destructive), skip: !_enabled);
+    }
+    testWidgets('phone quick add $mode', (t) => _shoot(t, name: 'phone_quickadd_$mode', size: phone, dark: dark, action: quickAdd), skip: !_enabled);
+    testWidgets('phone demo sheet $mode', (t) => _shoot(t, name: 'phone_demosheet_$mode', size: phone, dark: dark, loggedIn: false, action: demoSheet), skip: !_enabled);
   }
 }
