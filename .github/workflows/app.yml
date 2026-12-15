@@ -63,9 +63,17 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           API_URL: ${{ inputs.api_url || vars.API_URL }}
+          # Firebase values for push notifications (from google-services.json). Optional.
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         run: |
           DEFINE=""
           if [ -n "$API_URL" ]; then DEFINE="--dart-define=API_URL=$API_URL"; fi
+          for k in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_SENDER_ID FIREBASE_PROJECT_ID; do
+            if [ -n "${!k}" ]; then DEFINE="$DEFINE --dart-define=$k=${!k}"; fi
+          done
           flutter build apk --release $DEFINE
           flutter build appbundle --release $DEFINE
       - uses: actions/upload-artifact@v4

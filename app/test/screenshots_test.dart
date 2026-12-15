@@ -71,6 +71,8 @@ void main() {
     ('accounts', '/accounts', true),
     ('clients', '/clients', true),
     ('alerts', '/notifications', true),
+    ('notices', '/notices', true),
+    ('notice', '/notices/nt1', true),
     ('new_project', '/projects/new', true),
     ('login', '/', false),
   ];
@@ -87,12 +89,14 @@ void main() {
   Future<void> destructive(WidgetTester t) async {
     confirm(t.element(find.byType(Scaffold).first), 'Delete invoice INV-0004?', 'The invoice and its payment history will be removed. This cannot be undone.', destructive: true, confirmLabel: 'Delete invoice');
   }
+  Future<void> postNotice(WidgetTester t) async => t.tap(find.text('Post notice').first);
   Future<void> quickAdd(WidgetTester t) async => t.tap(find.byKey(const Key('quick-add')));
   Future<void> demoSheet(WidgetTester t) async => t.tap(find.byKey(const Key('demo-button')));
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
     for (final (device, size) in [('desktop', desktop), ('phone', phone)]) {
       testWidgets('$device modal $mode', (t) => _shoot(t, name: '${device}_modal_$mode', size: size, dark: dark, path: '/clients', action: newClient), skip: !_enabled);
+      testWidgets('$device post notice $mode', (t) => _shoot(t, name: '${device}_post_notice_$mode', size: size, dark: dark, path: '/notices', action: postNotice), skip: !_enabled);
       testWidgets('$device confirm $mode', (t) => _shoot(t, name: '${device}_confirm_$mode', size: size, dark: dark, path: '/accounts', action: destructive), skip: !_enabled);
     }
     testWidgets('phone quick add $mode', (t) => _shoot(t, name: 'phone_quickadd_$mode', size: phone, dark: dark, action: quickAdd), skip: !_enabled);

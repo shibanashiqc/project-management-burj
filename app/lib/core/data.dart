@@ -73,3 +73,20 @@ final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final res = await ref.watch(apiProvider).get<Json>('/notifications/unread-count');
   return res['count'] as int;
 });
+
+final noticesProvider = FutureProvider.autoDispose.family<List<Notice>, bool>((ref, includeExpired) async =>
+    _list(await ref.watch(apiProvider).get('/notices', query: {'includeExpired': includeExpired ? 'true' : null})).map(Notice.new).toList());
+
+final noticeProvider = FutureProvider.autoDispose.family<Notice, String>(
+    (ref, id) async => Notice(await ref.watch(apiProvider).get<Json>('/notices/$id')));
+
+final noticeReadersProvider = FutureProvider.autoDispose.family<Json, String>(
+    (ref, id) => ref.watch(apiProvider).get<Json>('/notices/$id/readers'));
+
+/// Unread notices for the nav badge, refreshed every minute while the app is open.
+final unreadNoticesProvider = FutureProvider.autoDispose<int>((ref) async {
+  final timer = Timer(const Duration(minutes: 1), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  final res = await ref.watch(apiProvider).get<Json>('/notices/unread-count');
+  return res['count'] as int;
+});

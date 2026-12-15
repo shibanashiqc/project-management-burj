@@ -13,7 +13,7 @@ import '../../core/widgets/common.dart';
 BadgeTone _tone(String type) => switch (type) {
       'PROJECT_OVERDUE' || 'PAYMENT_OVERDUE' => BadgeTone.critical,
       'DEADLINE_APPROACHING' || 'MATERIALS_PENDING' || 'PAYMENT_DUE' || 'RETENTION_DUE' => BadgeTone.warning,
-      'PROJECT_STARTING_SOON' => BadgeTone.info,
+      'PROJECT_STARTING_SOON' || 'NOTICE' => BadgeTone.info,
       'COMPLETION_CERTIFICATE_PENDING' || 'INVOICE_SUBMISSION_PENDING' => BadgeTone.violet,
       _ => BadgeTone.neutral,
     };
@@ -29,6 +29,7 @@ IconData _icon(String type) => switch (type) {
       'PAYMENT_OVERDUE' => LucideIcons.banknote,
       'RETENTION_DUE' => LucideIcons.piggyBank,
       'PROJECT_ARCHIVED' => LucideIcons.archive,
+      'NOTICE' => LucideIcons.megaphone,
       _ => LucideIcons.bell,
     };
 
@@ -91,7 +92,12 @@ class NotificationsScreen extends ConsumerWidget {
                         await ref.read(apiProvider).post('/notifications/${n.id}/read');
                         refresh();
                       }
-                      if (n.projectId != null && context.mounted) context.go('/projects/${n.projectId}');
+                      if (!context.mounted) return;
+                      if (n.noticeId != null) {
+                        context.go('/notices/${n.noticeId}');
+                      } else if (n.projectId != null) {
+                        context.go('/projects/${n.projectId}');
+                      }
                     },
                     child: Container(
                       color: n.read ? null : p.brandSoft.withValues(alpha: context.isDark ? 0.25 : 0.35),

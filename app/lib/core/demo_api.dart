@@ -84,6 +84,9 @@ class DemoStore {
   final expenses = <DemoJson>[];
   final invoices = <DemoJson>[];
   final notifications = <DemoJson>[];
+  final notices = <DemoJson>[];
+  /// Notice id -> user ids that have read it.
+  final noticeReads = <String, Set<String>>{};
 
   void _seed() {
     users.addAll([
@@ -235,7 +238,26 @@ class DemoStore {
       inv('i3', 'INV-2026-0040', 'p2', 141750, 141750, -12),
       inv('i4', 'INV-2026-0039', 'p6', 52500, 0, -15),
     ]);
+    notices.addAll([
+      {
+        'id': 'nt1', 'title': 'Office and sites closed for New Year', 'category': 'HOLIDAY', 'pinned': true, 'audience': <String>[],
+        'body': 'The office and all project sites will be closed on 1 January. Work resumes on 2 January. Supervisors, please secure all sites and equipment before leaving on 31 December.',
+        'expiresAt': _d(12), 'createdById': 'u-admin', 'createdAt': _d(-1),
+      },
+      {
+        'id': 'nt2', 'title': 'Annual leave requests for January', 'category': 'LEAVE', 'pinned': false, 'audience': <String>[],
+        'body': 'Please send your January leave requests to the Main Admin by 20 December so we can plan site cover. Approved leave will be shared here.',
+        'expiresAt': null, 'createdById': 'u-admin', 'createdAt': _d(-3),
+      },
+      {
+        'id': 'nt3', 'title': 'Safety: harnesses required for all roof work', 'category': 'URGENT', 'pinned': false, 'audience': ['SUPERVISOR', 'MANAGER'],
+        'body': 'From Monday, nobody works on a roof without a harness and a second person present. Supervisors must note this in the daily report.',
+        'expiresAt': null, 'createdById': 'u-admin', 'createdAt': _d(-6),
+      },
+    ]);
+    noticeReads.addAll({'nt1': {'u-pm'}, 'nt2': {'u-pm', 'sup1', 'u-acc'}, 'nt3': {'u-pm'}});
     notifications.addAll([
+      {'id': 'n0', 'type': 'NOTICE', 'title': 'Holiday notice: Office and sites closed for New Year', 'body': 'The office and all project sites will be closed on 1 January.', 'read': false, 'noticeId': 'nt1', 'createdAt': _d(-1)},
       {'id': 'n1', 'type': 'PROJECT_OVERDUE', 'title': 'Project overdue', 'body': 'PRJ-2026-0012 Perimeter chain-link fencing is 4 days past its completion date.', 'read': false, 'projectId': 'p3', 'createdAt': _d(0)},
       {'id': 'n2', 'type': 'PAYMENT_OVERDUE', 'title': 'Payment overdue', 'body': 'INV-2026-0041 for Nakheel Malls: AED 48,250.00 outstanding.', 'read': false, 'createdAt': _d(0)},
       {'id': 'n3', 'type': 'DEADLINE_APPROACHING', 'title': 'Deadline in 9 days', 'body': 'Roof GRP water tanks, Tower B is due soon.', 'read': false, 'projectId': 'p1', 'createdAt': _d(-1)},
@@ -386,6 +408,52 @@ class DemoStore {
 
   void _remove(List<DemoJson> list, String id) => list.removeWhere((x) => x['id'] == id);
 
+  // ------------------------------------------------------------ notices
+
+  List<DemoJson> _noticeAudience(DemoJson n) {
+    final roles = List<String>.from(n['audience'] ?? const []);
+    return users.where((u) => u['role'] != 'EMPLOYEE' && u['id'] != n['createdById'] && (roles.isEmpty || u['role'] == 'ADMIN' || roles.contains(u['role']))).toList();
+  }
+
+  bool _noticeVisible(DemoJson n, String role) {
+    final roles = List<String>.from(n['audience'] ?? const []);
+    return role == 'ADMIN' || roles.isEmpty || roles.contains(role);
+  }
+
+  bool _noticeExpired(DemoJson n) => n['expiresAt'] != null && DateTime.parse(n['expiresAt']).isBefore(DateTime.now());
+
+  DemoJson _notice(DemoJson n, DemoApi api) {
+    final me = api.me['id'];
+    return {
+      ...n,
+      'createdBy': _userRef(n['createdById']),
+      'read': n['createdById'] == me || (noticeReads[n['id']]?.contains(me) ?? false),
+      'expired': _noticeExpired(n),
+      if (api.role == 'ADMIN') 'readCount': noticeReads[n['id']]?.length ?? 0,
+    };
+  }
+
+  Object _getNotices(List<String> seg, Map<String, dynamic> query, DemoApi api) {
+    final visible = notices.where((n) => _noticeVisible(n, api.role)).toList();
+    if (seg.length == 1 || seg[1] == 'unread-count') {
+      final showExpired = api.role == 'ADMIN' && query['includeExpired'] == 'true';
+      final list = [for (final n in visible.where((n) => showExpired || !_noticeExpired(n))) _notice(n, api)]
+        ..sort((a, b) => a['pinned'] != b['pinned'] ? (a['pinned'] == true ? -1 : 1) : (b['createdAt'] as String).compareTo(a['createdAt'] as String));
+      if (seg.length > 1) return {'count': list.where((n) => n['read'] != true).length};
+      return list;
+    }
+    final n = visible.where((n) => n['id'] == seg[1]).firstOrNull;
+    if (n == null) throw ApiException('Notice not found', statusCode: 404);
+    if (seg.length > 2 && seg[2] == 'readers') {
+      final reads = noticeReads[n['id']] ?? const <String>{};
+      final people = [
+        for (final u in _noticeAudience(n)) {'userId': u['id'], 'name': u['name'], 'role': u['role'], 'readAt': reads.contains(u['id']) ? n['createdAt'] : null},
+      ]..sort((a, b) => (a['readAt'] == null ? 1 : 0) - (b['readAt'] == null ? 1 : 0));
+      return {'total': people.length, 'read': people.where((p) => p['readAt'] != null).length, 'people': people};
+    }
+    return _notice(n, api);
+  }
+
   // ------------------------------------------------------------ routing
 
   Object? handle(String method, String path, DemoJson body, Map<String, dynamic> query, DemoApi api) {
@@ -430,6 +498,28 @@ class DemoStore {
           _patch(notifications, seg[1], {'read': true});
         }
         return {'ok': true};
+      case 'GET notices':
+        return _getNotices(seg, query, api);
+      case 'POST notices':
+        if (seg.length > 2 && seg[2] == 'read') {
+          (noticeReads[seg[1]] ??= {}).add(api.me['id']);
+          for (final n in notifications.where((n) => n['noticeId'] == seg[1])) {
+            n['read'] = true;
+          }
+          return {'success': true};
+        }
+        final n = {
+          'id': _id('nt'), 'title': body['title'], 'body': body['body'], 'category': body['category'] ?? 'GENERAL', 'pinned': body['pinned'] ?? false,
+          'audience': List<String>.from(body['audience'] ?? const []), 'expiresAt': body['expiresAt'], 'createdById': api.me['id'], 'createdAt': DateTime.now().toUtc().toIso8601String(),
+        };
+        notices.add(n);
+        return {..._notice(n, api), 'sentTo': _noticeAudience(n).length};
+      case 'PATCH notices':
+        return _notice(_patch(notices, seg[1], body), api);
+      case 'DELETE notices':
+        _remove(notices, seg[1]);
+        notifications.removeWhere((n) => n['noticeId'] == seg[1]);
+        return {'success': true};
       case 'GET clients':
         return [
           for (final c in clients) {...c, 'projectCount': projects.where((p) => p['clientId'] == c['id']).length},

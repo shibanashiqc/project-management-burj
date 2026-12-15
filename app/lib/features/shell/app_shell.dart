@@ -10,6 +10,7 @@ import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_controller.dart';
+import '../notices/notices_screen.dart';
 
 const kDesktopBreakpoint = 900.0;
 
@@ -112,7 +113,9 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
-    Widget tile(int i) => _NavTile(item: items[i], active: i == selected, collapsed: collapsed, badge: items[i].path == '/notifications' ? unread : 0);
+    final notices = ref.watch(unreadNoticesProvider).value ?? 0;
+    Widget tile(int i) => _NavTile(
+        item: items[i], active: i == selected, collapsed: collapsed, badge: switch (items[i].path) { '/notifications' => unread, '/notices' => notices, _ => 0 });
     final settingsIdx = items.indexWhere((i) => i.path == '/settings');
     final main = <Widget>[];
     String? lastSection;
@@ -422,6 +425,7 @@ class _MobileShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.pal;
     final unread = ref.watch(unreadCountProvider).value ?? 0;
+    final notices = ref.watch(unreadNoticesProvider).value ?? 0;
     final tabs = _tabs;
     final current = items[selected];
     final tabIndex = tabs.indexWhere((t) => t.path == current.path);
@@ -489,7 +493,7 @@ class _MobileShell extends ConsumerWidget {
             child: Row(children: [
               for (final (i, t) in tabs.indexed) ...[
                 if (i == (tabs.length / 2).ceil()) _AddButton(onTap: () => _quickAdd(context, ref)),
-                Expanded(child: _MobileTab(item: t, active: i == tabIndex, badge: t.path == '/notifications' ? unread : 0)),
+                Expanded(child: _MobileTab(item: t, active: i == tabIndex, badge: switch (t.path) { '/notifications' => unread, '/notices' => notices, _ => 0 })),
               ],
               if (tabs.length < 2) _AddButton(onTap: () => _quickAdd(context, ref)),
             ]),
@@ -544,6 +548,7 @@ class _MobileShell extends ConsumerWidget {
   void _quickAdd(BuildContext context, WidgetRef ref) {
     final role = user.role;
     final actions = <(IconData, String, String, BadgeTone, VoidCallback)>[
+      if (role == Role.admin) (LucideIcons.megaphone, 'Post notice', 'Leave, holidays, news to all', BadgeTone.critical, () => editNotice(context, ref)),
       if (role.canManageProjects) (LucideIcons.folderPlus, 'New project', 'Client, LPO, scope and team', BadgeTone.brand, () => context.go('/projects/new')),
       if (role.canRecordSite) (LucideIcons.notebookPen, 'Daily report', 'Open a project, then Site work', BadgeTone.success, () => context.go('/projects?status=ONGOING')),
       if (role.canWriteFinance) (LucideIcons.receiptText, 'New invoice', 'Raise an invoice with VAT', BadgeTone.violet, () => context.go('/accounts')),
