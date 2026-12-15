@@ -1,9 +1,50 @@
-import { Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
+import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { PrismaService } from '../common/prisma.service';
 import { AuthUser, CurrentUser, Roles } from '../common/auth.decorators';
 import { NotificationSchedulerService } from './notification-scheduler.service';
 import { NotificationsService } from './notifications.service';
+import { PushService } from './push.service';
+
+export class RegisterDeviceDto {
+  @IsString() @MinLength(10) @MaxLength(4096) token!: string;
+  @IsIn(['android', 'windows', 'ios', 'web']) platform!: string;
+}
+
+export class UnregisterDeviceDto {
+  @IsString() @MaxLength(4096) token!: string;
+}
+
+/** Firebase tokens of the signed-in user's phones and PCs, for push notifications. */
+@ApiTags('notifications')
+@ApiBearerAuth()
+@Controller('devices')
+export class DevicesController {
+  constructor(private prisma: PrismaService, private push: PushService) {}
+
+  /** Tells the app whether the server can send push notifications. */
+  @Get('push-status') status() { return { enabled: this.push.enabled }; }
+
+  /** Saves the token for the current user. A token moves to whoever signed in last on that device. */
+  @Post() @HttpCode(200)
+  async register(@CurrentUser() u: AuthUser, @Body() dto: RegisterDeviceDto) {
+    await this.prisma.deviceToken.upsert({
+      where: { token: dto.token },
+      create: { token: dto.token, platform: dto.platform, userId: u.id },
+      update: { platform: dto.platform, userId: u.id },
+    });
+    return { success: true };
+  }
+
+  /** Called on sign-out so the device stops receiving this user's alerts. */
+  @Post('unregister') @HttpCode(200)
+  async unregister(@CurrentUser() u: AuthUser, @Body() dto: UnregisterDeviceDto) {
+    await this.prisma.deviceToken.deleteMany({ where: { token: dto.token, userId: u.id } });
+    return { success: true };
+  }
+}
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -21,8 +62,8 @@ export class NotificationsController {
 }
 
 @Module({
-  controllers: [NotificationsController],
-  providers: [NotificationsService, NotificationSchedulerService],
-  exports: [NotificationsService],
+  controllers: [NotificationsController, DevicesController],
+  providers: [NotificationsService, NotificationSchedulerService, PushService],
+  exports: [NotificationsService, PushService],
 })
 export class NotificationsModule {}

@@ -28,6 +28,7 @@ services:
       TZ_NOTIFICATIONS: ${TZ_NOTIFICATIONS:-Asia/Dubai}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
     ports:
       - "3000:3000"
     volumes:

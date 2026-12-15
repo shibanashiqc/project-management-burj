@@ -13,6 +13,7 @@ import { PrismaModule } from './common/prisma.service';
 import { ProjectAccessService } from './common/project-access.service';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ExecutionModule } from './execution/execution.module';
+import { NoticesModule } from './notices/notices.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ProjectsModule } from './projects/projects.module';
 import { SettingsModule } from './settings/settings.module';
@@ -40,6 +41,7 @@ class AccessModule {}
     AttachmentsModule,
     AccountsModule,
     NotificationsModule,
+    NoticesModule,
     DashboardModule,
   ],
   providers: [

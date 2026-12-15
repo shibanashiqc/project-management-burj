@@ -90,6 +90,14 @@ enum NotificationType {
   PROJECT_ARCHIVED
   TASK_ASSIGNED
   PROJECT_ASSIGNED
+  NOTICE
+}
+
+enum NoticeCategory {
+  GENERAL
+  LEAVE
+  HOLIDAY
+  URGENT
 }
 
 model User {
@@ -111,6 +119,9 @@ model User {
   dailyReports       DailyReport[]
   notifications      Notification[]
   attachments        Attachment[]
+  notices            Notice[]        @relation("NoticeAuthor")
+  noticeReads        NoticeRead[]
+  devices            DeviceToken[]
 }
 
 model Client {
@@ -352,12 +363,58 @@ model Notification {
   project   Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   invoiceId String?
   invoice   Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  noticeId  String?
+  notice    Notice?          @relation(fields: [noticeId], references: [id], onDelete: Cascade)
   dedupeKey String
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
 
   @@unique([userId, dedupeKey])
   @@index([userId, read])
+}
+
+/// Announcement from the Main Admin (leave, holidays, general news) shown on
+/// the notice board and pushed to everyone in the audience.
+model Notice {
+  id          String         @id @default(uuid())
+  title       String
+  body        String
+  category    NoticeCategory @default(GENERAL)
+  pinned      Boolean        @default(false)
+  /// Roles that receive the notice. Empty = everyone who signs in.
+  audience    Role[]         @default([])
+  expiresAt   DateTime?
+  createdById String
+  createdBy   User           @relation("NoticeAuthor", fields: [createdById], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  reads         NoticeRead[]
+  notifications Notification[]
+
+  @@index([pinned, createdAt])
+}
+
+model NoticeRead {
+  noticeId String
+  notice   Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt   DateTime @default(now())
+
+  @@id([noticeId, userId])
+}
+
+/// Firebase Cloud Messaging token of a signed-in phone or PC.
+model DeviceToken {
+  token     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 /// Single-row company settings managed by the Main Admin.
