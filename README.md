@@ -56,8 +56,9 @@ Every alert (notices and the daily automatic alerts) also pops up on the device:
    (or its base64) in `FCM_SERVICE_ACCOUNT` in the server `.env`, or its path in `FCM_SERVICE_ACCOUNT_FILE`,
    and restart the API. The log says `Push notifications enabled for Firebase project ...`. Keep this file
    secret: never commit it.
-5. **App:** add these GitHub repository *variables* (Settings > Secrets and variables > Actions > Variables)
-   from `google-services.json`, then rebuild the APK:
+5. **App:** the values from `google-services.json` are already in `app/lib/core/firebase_config.dart`
+   (they ship inside every app, so they are not secret). To point a build at another Firebase project, add these
+   GitHub repository *variables* (Settings > Secrets and variables > Actions > Variables), which take priority:
 
    | Variable | Value in google-services.json |
    | --- | --- |
