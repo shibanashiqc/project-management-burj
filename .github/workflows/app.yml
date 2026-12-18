@@ -3,6 +3,7 @@ name: App CI and builds
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths: ['app/**', '.github/workflows/app.yml']
   pull_request:
     paths: ['app/**', '.github/workflows/app.yml']
@@ -86,11 +87,19 @@ jobs:
   windows:
     needs: test
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      # Newer windows-latest images no longer ship unzip, which flutter-action needs.
+      - name: Install unzip
+        shell: pwsh
+        working-directory: .
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -104,15 +113,34 @@ jobs:
           DEFINE=""
           if [ -n "$API_URL" ]; then DEFINE="--dart-define=API_URL=$API_URL"; fi
           flutter build windows --release $DEFINE
+      - name: Check the VC++ runtime is bundled
+        shell: pwsh
+        run: |
+          $dir = 'build\windows\x64\runner\Release'
+          $missing = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') | Where-Object { -not (Test-Path (Join-Path $dir $_)) }
+          if ($missing) { Write-Error "Missing from the build folder: $($missing -join ', ')"; exit 1 }
+          Get-ChildItem $dir -Filter *.dll | Format-Table Name, Length
       - name: Build installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" windows\installer.iss
+      - name: Zip portable build
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "build\installer\BurjProjectManager-Portable-$version.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: |
             app/build/installer/*.exe
-            app/build/windows/x64/runner/Release/
+            app/build/installer/*.zip
+      - name: Publish GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/build/installer/*.exe
+            app/build/installer/*.zip
