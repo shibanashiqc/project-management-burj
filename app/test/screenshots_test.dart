@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:burj_pm/core/demo_api.dart';
+import 'package:burj_pm/core/providers.dart' show showDemoLogin;
 import 'package:burj_pm/core/router.dart';
 import 'package:burj_pm/core/widgets/common.dart' show confirm;
 import 'package:burj_pm/main.dart';
@@ -58,6 +59,8 @@ Future<void> _shoot(WidgetTester tester, {required String name, required Size si
 }
 
 void main() {
+  // Client builds hide "Explore demo"; these tests use it.
+  showDemoLogin = true;
   setUpAll(() async {
     if (_enabled) await _loadFonts();
   });

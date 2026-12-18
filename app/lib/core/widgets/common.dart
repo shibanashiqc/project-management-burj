@@ -694,20 +694,18 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
   return r ?? false;
 }
 
-/// Gradient app mark used in the sidebar, mobile header and login.
+/// Company logo (BST) used in the sidebar, mobile header and login.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 32});
   final double size;
+  static const asset = 'assets/images/logo.png';
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Image.asset(
+        asset,
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.28),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2F80ED), Color(0xFF0B4FB3)]),
-          boxShadow: [BoxShadow(color: const Color(0xFF0B4FB3).withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 1))],
-        ),
-        child: Icon(LucideIcons.building2, color: Colors.white, size: size * 0.58),
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'BST logo',
       );
 }
 

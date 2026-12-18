@@ -31,13 +31,18 @@ const CATEGORY_LABEL: Record<NoticeCategory, string> = {
 
 const author = { select: { id: true, name: true } } as const;
 
+/** MySQL has no array columns, so the audience is stored as ",MANAGER,SUPERVISOR," ("" = everyone). */
+export const encodeAudience = (roles: Role[]) => (roles.length ? `,${[...new Set(roles)].join(',')},` : '');
+export const decodeAudience = (s: string): Role[] => s.split(',').filter(Boolean) as Role[];
+const withAudience = <T extends { audience: string }>(n: T) => ({ ...n, audience: decodeAudience(n.audience) });
+
 @Injectable()
 export class NoticesService {
   constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   /** Notices addressed to this role, or to everyone. */
   private visibleTo(role: Role): Prisma.NoticeWhereInput {
-    return role === Role.ADMIN ? {} : { OR: [{ audience: { isEmpty: true } }, { audience: { has: role } }] };
+    return role === Role.ADMIN ? {} : { OR: [{ audience: '' }, { audience: { contains: `,${role},` } }] };
   }
 
   /** Active users who should receive the notice, excluding the author. */
@@ -57,7 +62,7 @@ export class NoticesService {
       include: { createdBy: author, reads: { where: { userId: user.id }, select: { readAt: true } }, _count: { select: { reads: true } } },
     });
     return notices.map(({ reads, _count, ...n }) => ({
-      ...n,
+      ...withAudience(n),
       read: reads.length > 0 || n.createdById === user.id,
       expired: n.expiresAt !== null && n.expiresAt <= now,
       ...(user.role === Role.ADMIN ? { readCount: _count.reads } : {}),
@@ -84,7 +89,7 @@ export class NoticesService {
   async get(user: AuthUser, id: string) {
     const n = await this.findVisible(user, id);
     const read = await this.prisma.noticeRead.findUnique({ where: { noticeId_userId: { noticeId: id, userId: user.id } } });
-    return { ...n, read: Boolean(read) || n.createdById === user.id, expired: n.expiresAt !== null && n.expiresAt <= new Date() };
+    return { ...withAudience(n), read: Boolean(read) || n.createdById === user.id, expired: n.expiresAt !== null && n.expiresAt <= new Date() };
   }
 
   async create(admin: AuthUser, dto: CreateNoticeDto) {
@@ -95,13 +100,13 @@ export class NoticesService {
         body: dto.body.trim(),
         category: dto.category ?? NoticeCategory.GENERAL,
         pinned: dto.pinned ?? false,
-        audience: [...new Set(dto.audience ?? [])],
+        audience: encodeAudience(dto.audience ?? []),
         expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
         createdById: admin.id,
       },
       include: { createdBy: author },
     });
-    const to = await this.recipients(notice.audience, admin.id);
+    const to = await this.recipients(decodeAudience(notice.audience), admin.id);
     const sentTo = await this.notifications.notifyUsers(to.map((u) => u.id), {
       type: NotificationType.NOTICE,
       noticeId: notice.id,
@@ -109,24 +114,25 @@ export class NoticesService {
       body: notice.body.length > 180 ? `${notice.body.slice(0, 177)}...` : notice.body,
       dedupeKey: `notice:${notice.id}`,
     });
-    return { ...notice, read: true, expired: false, readCount: 0, sentTo };
+    return { ...withAudience(notice), read: true, expired: false, readCount: 0, sentTo };
   }
 
   async update(id: string, dto: UpdateNoticeDto) {
     await this.prisma.notice.findUniqueOrThrow({ where: { id } });
     if (dto.expiresAt && new Date(dto.expiresAt) <= new Date()) throw new BadRequestException('The expiry date must be in the future');
-    return this.prisma.notice.update({
+    const notice = await this.prisma.notice.update({
       where: { id },
       data: {
         title: dto.title?.trim(),
         body: dto.body?.trim(),
         category: dto.category,
         pinned: dto.pinned,
-        audience: dto.audience ? [...new Set(dto.audience)] : undefined,
+        audience: dto.audience ? encodeAudience(dto.audience) : undefined,
         expiresAt: dto.expiresAt === undefined ? undefined : dto.expiresAt ? new Date(dto.expiresAt) : null,
       },
       include: { createdBy: author },
     });
+    return withAudience(notice);
   }
 
   async remove(id: string) {
@@ -151,7 +157,7 @@ export class NoticesService {
     const notice = await this.prisma.notice.findUnique({ where: { id }, include: { reads: true } });
     if (!notice) throw new NotFoundException('Notice not found');
     const readAt = new Map(notice.reads.map((r) => [r.userId, r.readAt]));
-    const people = await this.recipients(notice.audience, notice.createdById);
+    const people = await this.recipients(decodeAudience(notice.audience), notice.createdById);
     const rows = people
       .map((u) => ({ userId: u.id, name: u.name, role: u.role, readAt: readAt.get(u.id) ?? null }))
       .sort((a, b) => Number(Boolean(b.readAt)) - Number(Boolean(a.readAt)) || a.name.localeCompare(b.name));

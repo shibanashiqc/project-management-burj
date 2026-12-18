@@ -92,7 +92,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       key: _form,
       child: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Welcome back', style: context.tt.headlineMedium),
+          // Long-press opens the server address dialog (hidden from everyday users).
+          GestureDetector(
+            onLongPress: _editServer,
+            child: Text('Welcome back', style: context.tt.headlineMedium),
+          ),
           const SizedBox(height: 6),
           Text('Sign in to your workspace to continue', style: context.tt.bodyMedium?.copyWith(color: p.muted)),
           const SizedBox(height: 28),
@@ -125,30 +129,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   : const Text('Sign in'),
             ),
           ),
-          const SizedBox(height: 18),
-          Row(children: [
-            Expanded(child: Divider(color: p.border)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('or', style: context.tt.bodySmall)),
-            Expanded(child: Divider(color: p.border)),
-          ]),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const Key('demo-button'),
-              onPressed: _pickDemoRole,
-              icon: const Icon(LucideIcons.flaskConical, size: 16),
-              label: const Text('Explore demo, no server needed'),
+          if (showDemoLogin) ...[
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(child: Divider(color: p.border)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('or', style: context.tt.bodySmall)),
+              Expanded(child: Divider(color: p.border)),
+            ]),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('demo-button'),
+                onPressed: _pickDemoRole,
+                icon: const Icon(LucideIcons.flaskConical, size: 16),
+                label: const Text('Explore demo, no server needed'),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton.icon(
-              onPressed: _editServer,
-              icon: Icon(LucideIcons.server, size: 16, color: p.muted),
-              label: Text('Server: ${ref.watch(serverUrlProvider)}', overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
+          ],
+          if (showServerSetting) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton.icon(
+                onPressed: _editServer,
+                icon: Icon(LucideIcons.server, size: 16, color: p.muted),
+                label: Text('Server: ${ref.watch(serverUrlProvider)}', overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
+              ),
             ),
-          ),
+          ],
         ]),
       ),
     );
@@ -205,7 +213,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ]),
                   ),
                 const Spacer(),
-                Text('© ${DateTime.now().year} Burj Sydney', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                Text('Built by RDR Technology', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
               ]),
             ),
           ),

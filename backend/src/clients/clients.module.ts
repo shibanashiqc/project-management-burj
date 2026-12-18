@@ -21,7 +21,7 @@ export class ClientsService {
 
   list(search?: string) {
     return this.prisma.client.findMany({
-      where: search ? { companyName: { contains: search, mode: 'insensitive' } } : {},
+      where: search ? { companyName: { contains: search } } : {},
       orderBy: { companyName: 'asc' },
       include: { _count: { select: { projects: true } } },
     });

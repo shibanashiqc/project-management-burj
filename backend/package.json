@@ -2,9 +2,9 @@
   "name": "burj-pm-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Project management API (NestJS + PostgreSQL)",
+  "description": "Project management API (NestJS + MySQL/MariaDB)",
   "scripts": {
-    "build": "nest build && tsc prisma/seed.ts --outDir dist/seed --esModuleInterop --skipLibCheck --target ES2022 --module commonjs",
+    "build": "nest build && tsc prisma/seed.ts --outDir dist/seed --esModuleInterop --skipLibCheck --target ES2022 --module commonjs && node -e \"require('fs').cpSync('prisma','dist/prisma',{recursive:true})\"",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "lint": "tsc --noEmit -p tsconfig.json",

@@ -1,20 +1,21 @@
-import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Headers, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from '../common/prisma.service';
-import { AuthUser, CurrentUser, Roles } from '../common/auth.decorators';
+import { AuthUser, CurrentUser, Public, Roles } from '../common/auth.decorators';
+import { timingSafeEqual } from 'crypto';
 import { NotificationSchedulerService } from './notification-scheduler.service';
 import { NotificationsService } from './notifications.service';
 import { PushService } from './push.service';
 
 export class RegisterDeviceDto {
-  @IsString() @MinLength(10) @MaxLength(4096) token!: string;
+  @IsString() @MinLength(10) @MaxLength(512) token!: string;
   @IsIn(['android', 'windows', 'ios', 'web']) platform!: string;
 }
 
 export class UnregisterDeviceDto {
-  @IsString() @MaxLength(4096) token!: string;
+  @IsString() @MaxLength(512) token!: string;
 }
 
 /** Firebase tokens of the signed-in user's phones and PCs, for push notifications. */
@@ -59,6 +60,21 @@ export class NotificationsController {
   /** Lets the Main Admin trigger the daily checks immediately. */
   @Roles(Role.ADMIN) @Post('run-checks') @HttpCode(200)
   async run() { return { created: await this.scheduler.runAll(new Date()) }; }
+
+  /**
+   * For hosts that may put the app to sleep (shared hosting), so the 07:00 run is not missed:
+   * a cron job calls this with the CRON_SECRET in the X-Cron-Key header. Repeats are harmless
+   * because each alert is stored once per user. Disabled (404) when CRON_SECRET is not set.
+   */
+  @Public() @Post('cron') @HttpCode(200)
+  async cron(@Headers('x-cron-key') key?: string) {
+    const secret = process.env.CRON_SECRET;
+    if (!secret) throw new NotFoundException();
+    const a = Buffer.from(key ?? '');
+    const b = Buffer.from(secret);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) throw new ForbiddenException('Invalid cron key');
+    return { created: await this.scheduler.runAll(new Date()) };
+  }
 }
 
 @Module({

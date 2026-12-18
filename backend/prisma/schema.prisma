@@ -1,9 +1,12 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // native = the machine that runs `npm install`. The others cover common Linux hosts
+  // (Hostinger shared/cloud, Debian/Ubuntu, Alpine Docker) in case the app runs elsewhere.
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x", "rhel-openssl-1.1.x", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -127,7 +130,7 @@ model User {
 model Client {
   id            String    @id @default(uuid())
   companyName   String
-  address       String?
+  address       String? @db.Text
   trn           String?
   peppolId      String?
   contactPerson String?
@@ -142,14 +145,14 @@ model Project {
   id                     String        @id @default(uuid())
   code                   String        @unique
   name                   String
-  objectives             String?
+  objectives             String? @db.Text
   clientId               String
   client                 Client        @relation(fields: [clientId], references: [id])
   lpoNumber              String?
   lpoDate                DateTime?
   quotationNumber        String?
   location               String?
-  mapsLink               String?
+  mapsLink               String? @db.Text
   siteContactPerson      String?
   siteContactNumber      String?
   advanceReceived        Boolean       @default(false)
@@ -159,21 +162,21 @@ model Project {
   contractValue          Decimal?      @db.Decimal(14, 2)
   workCategory           WorkCategory?
   workSubCategory        String?
-  scopeOfWork            String?
-  remarks                String?
+  scopeOfWork            String? @db.Text
+  remarks                String? @db.Text
 
   supervisorId           String?
   supervisor             User?         @relation("ProjectSupervisor", fields: [supervisorId], references: [id])
   priority               Priority      @default(MEDIUM)
   startDate              DateTime?
   expectedCompletionDate DateTime?
-  assignmentRemarks      String?
+  assignmentRemarks      String? @db.Text
 
   status                 ProjectStatus @default(PLANNED)
   workStartDate          DateTime?
   completionDate         DateTime?
   materialsPending       Boolean       @default(false)
-  executionRemarks       String?
+  executionRemarks       String? @db.Text
 
   retentionAmount        Decimal?      @db.Decimal(14, 2)
   retentionDueDate       DateTime?
@@ -182,9 +185,9 @@ model Project {
   approvedById           String?
   approvedBy             User?         @relation("ProjectApprover", fields: [approvedById], references: [id])
   closedAt               DateTime?
-  closingRemarks         String?
-  finalReport            String?
-  improvements           String?
+  closingRemarks         String? @db.Text
+  finalReport            String? @db.Text
+  improvements           String? @db.Text
   archivedAt             DateTime?
 
   createdAt              DateTime      @default(now())
@@ -219,7 +222,7 @@ model Task {
   projectId   String
   project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   title       String
-  description String?
+  description String? @db.Text
   isMilestone Boolean    @default(false)
   assigneeId  String?
   assignee    User?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
@@ -265,11 +268,11 @@ model DailyReport {
   reportDate      DateTime     @db.Date
   authorId        String
   author          User         @relation(fields: [authorId], references: [id])
-  workDone        String
+  workDone        String @db.Text
   progressPercent Int          @default(0)
   employeesWorked Int          @default(0)
   workingHours    Decimal      @default(0) @db.Decimal(5, 2)
-  remarks         String?
+  remarks         String? @db.Text
   createdAt       DateTime     @default(now())
   attachments     Attachment[]
 
@@ -286,7 +289,7 @@ model Purchase {
   billNumber   String?
   amount       Decimal      @db.Decimal(14, 2)
   delivered    Boolean      @default(true)
-  remarks      String?
+  remarks      String? @db.Text
   createdAt    DateTime     @default(now())
   attachments  Attachment[]
 }
@@ -295,7 +298,7 @@ model SnagItem {
   id          String     @id @default(uuid())
   projectId   String
   project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  description String
+  description String @db.Text
   status      SnagStatus @default(OPEN)
   resolvedAt  DateTime?
   createdAt   DateTime   @default(now())
@@ -308,7 +311,7 @@ model Expense {
   category    ExpenseCategory
   amount      Decimal         @db.Decimal(14, 2)
   expenseDate DateTime        @db.Date
-  description String?
+  description String? @db.Text
   createdAt   DateTime        @default(now())
 }
 
@@ -328,12 +331,12 @@ model Invoice {
   sentByMail          Boolean       @default(false)
   sentHardCopy        Boolean       @default(false)
   sentWhatsApp        Boolean       @default(false)
-  sentOtherRemarks    String?
+  sentOtherRemarks    String? @db.Text
   paymentStatus       PaymentStatus @default(NOT_RECEIVED)
   amountReceived      Decimal       @default(0) @db.Decimal(14, 2)
   expectedPaymentDate DateTime?     @db.Date
   followUpDate        DateTime?     @db.Date
-  remarks             String?
+  remarks             String? @db.Text
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   payments            Payment[]
@@ -358,7 +361,7 @@ model Notification {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      NotificationType
   title     String
-  body      String
+  body      String @db.Text
   projectId String?
   project   Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   invoiceId String?
@@ -378,11 +381,12 @@ model Notification {
 model Notice {
   id          String         @id @default(uuid())
   title       String
-  body        String
+  body        String @db.Text
   category    NoticeCategory @default(GENERAL)
   pinned      Boolean        @default(false)
-  /// Roles that receive the notice. Empty = everyone who signs in.
-  audience    Role[]         @default([])
+  /// Roles that receive the notice, stored as ",MANAGER,SUPERVISOR," (MySQL has no
+  /// array columns). Empty string = everyone who signs in. The API exposes it as Role[].
+  audience    String         @default("") @db.VarChar(255)
   expiresAt   DateTime?
   createdById String
   createdBy   User           @relation("NoticeAuthor", fields: [createdById], references: [id])
@@ -407,7 +411,7 @@ model NoticeRead {
 
 /// Firebase Cloud Messaging token of a signed-in phone or PC.
 model DeviceToken {
-  token     String   @id
+  token     String   @id @db.VarChar(512)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   platform  String
@@ -421,7 +425,7 @@ model DeviceToken {
 model Setting {
   id                      Int      @id @default(1)
   companyName             String   @default("Burj Sydney")
-  companyAddress          String?
+  companyAddress          String? @db.Text
   companyTrn              String?
   currency                String   @default("AED")
   vatRate                 Decimal  @default(5) @db.Decimal(5, 2)

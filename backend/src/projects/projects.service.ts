@@ -47,10 +47,10 @@ export class ProjectsService {
         q.search
           ? {
               OR: [
-                { name: { contains: q.search, mode: 'insensitive' } },
-                { code: { contains: q.search, mode: 'insensitive' } },
-                { lpoNumber: { contains: q.search, mode: 'insensitive' } },
-                { client: { companyName: { contains: q.search, mode: 'insensitive' } } },
+                { name: { contains: q.search } },
+                { code: { contains: q.search } },
+                { lpoNumber: { contains: q.search } },
+                { client: { companyName: { contains: q.search } } },
               ],
             }
           : {},

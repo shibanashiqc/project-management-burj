@@ -29,7 +29,7 @@ export class UsersService {
     const users = await this.prisma.user.findMany({
       where: {
         ...(role ? { role } : {}),
-        ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }] } : {}),
+        ...(search ? { OR: [{ name: { contains: search } }, { email: { contains: search } }] } : {}),
         active: includeInactive ? undefined : true,
       },
       orderBy: { name: 'asc' },

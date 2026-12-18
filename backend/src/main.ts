@@ -2,8 +2,10 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { setupApp } from './setup-app';
+import { runStartupTasks } from './startup';
 
 async function bootstrap() {
+  runStartupTasks();
   const app = setupApp(await NestFactory.create(AppModule));
   app.enableShutdownHooks();
   const doc = SwaggerModule.createDocument(

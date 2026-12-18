@@ -21,6 +21,6 @@ COPY package.json ./
 RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
 USER app
 EXPOSE 3000
-# Apply pending migrations, then start the API.
-# Creates the Main Admin on first start when ADMIN_PASSWORD is set (safe to repeat).
-CMD ["sh", "-c", "npx prisma migrate deploy && if [ -n \"$ADMIN_PASSWORD\" ]; then node dist/seed/seed.js; fi && node dist/main.js"]
+# On start the API applies pending migrations and, when ADMIN_PASSWORD is set,
+# creates the Main Admin (safe to repeat). See src/startup.ts.
+CMD ["node", "dist/main.js"]

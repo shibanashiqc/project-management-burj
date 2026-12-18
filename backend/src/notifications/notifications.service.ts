@@ -22,11 +22,19 @@ export class NotificationsService {
   async notifyUsers(userIds: (string | null | undefined)[], n: NotificationInput) {
     const ids = [...new Set(userIds.filter((u): u is string => Boolean(u)))];
     if (ids.length === 0) return 0;
-    const created = await this.prisma.notification.createManyAndReturn({
-      data: ids.map((userId) => ({ userId, ...n })),
-      skipDuplicates: true,
+    // MySQL has no createManyAndReturn, so find who already has this alert first.
+    const existing = await this.prisma.notification.findMany({
+      where: { userId: { in: ids }, dedupeKey: n.dedupeKey },
       select: { userId: true },
     });
+    const had = new Set(existing.map((e) => e.userId));
+    const fresh = ids.filter((id) => !had.has(id));
+    if (fresh.length === 0) return 0;
+    await this.prisma.notification.createMany({
+      data: fresh.map((userId) => ({ userId, ...n })),
+      skipDuplicates: true,
+    });
+    const created = fresh.map((userId) => ({ userId }));
     if (created.length > 0) {
       const data: Record<string, string> = { type: n.type };
       if (n.projectId) data.projectId = n.projectId;
