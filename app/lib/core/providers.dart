@@ -16,6 +16,10 @@ const defaultServerUrl = String.fromEnvironment('API_URL', defaultValue: 'https:
 /// --dart-define=SHOW_SERVER_SETTING=true. It can still be opened by long-pressing "Welcome back".
 const showServerSetting = bool.fromEnvironment('SHOW_SERVER_SETTING');
 
+/// "Explore demo" on the sign-in screen is hidden in client builds. Turn it on with
+/// --dart-define=SHOW_DEMO=true (tests switch it on directly).
+bool showDemoLogin = const bool.fromEnvironment('SHOW_DEMO');
+
 /// Addresses saved by older builds that only work on a developer's machine.
 const _devServerUrls = {'http://10.0.2.2:3000', 'http://localhost:3000', 'http://127.0.0.1:3000'};
 

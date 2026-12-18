@@ -19,6 +19,7 @@ SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 UninstallDisplayIcon={app}\burj_pm.exe
+SetupIconFile=runner\resources\app_icon.ico
 WizardStyle=modern
 
 [Tasks]

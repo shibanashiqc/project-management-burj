@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:burj_pm/core/api_client.dart';
+import 'package:burj_pm/core/providers.dart' show showDemoLogin;
 
 import 'fake_api.dart';
 
@@ -33,6 +34,8 @@ Future<FakeApi> pumpApp(WidgetTester tester, {required String role, String? toke
 }
 
 void main() {
+  // Client builds hide "Explore demo"; these tests use it.
+  showDemoLogin = true;
   testWidgets('signs in and lands on the dashboard', (tester) async {
     final api = await pumpApp(tester, role: 'MANAGER', token: null);
     expect(find.text('Sign in'), findsOneWidget);
