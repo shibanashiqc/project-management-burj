@@ -92,7 +92,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       key: _form,
       child: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Welcome back', style: context.tt.headlineMedium),
+          // Long-press opens the server address dialog (hidden from everyday users).
+          GestureDetector(
+            onLongPress: _editServer,
+            child: Text('Welcome back', style: context.tt.headlineMedium),
+          ),
           const SizedBox(height: 6),
           Text('Sign in to your workspace to continue', style: context.tt.bodyMedium?.copyWith(color: p.muted)),
           const SizedBox(height: 28),
@@ -141,14 +145,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               label: const Text('Explore demo, no server needed'),
             ),
           ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton.icon(
-              onPressed: _editServer,
-              icon: Icon(LucideIcons.server, size: 16, color: p.muted),
-              label: Text('Server: ${ref.watch(serverUrlProvider)}', overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
+          if (showServerSetting) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton.icon(
+                onPressed: _editServer,
+                icon: Icon(LucideIcons.server, size: 16, color: p.muted),
+                label: Text('Server: ${ref.watch(serverUrlProvider)}', overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
+              ),
             ),
-          ),
+          ],
         ]),
       ),
     );
