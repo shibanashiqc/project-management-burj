@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/providers.dart';
+import 'core/push.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 
@@ -19,6 +20,7 @@ class BurjApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(pushProvider);
     return MaterialApp.router(
       title: 'Burj Project Manager',
       debugShowCheckedModeBanner: false,

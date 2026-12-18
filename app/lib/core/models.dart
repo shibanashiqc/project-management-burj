@@ -357,7 +357,41 @@ class AppNotification {
   String get body => json['body'];
   bool get read => json['read'] == true;
   String? get projectId => _s(json['projectId']);
+  String? get noticeId => _s(json['noticeId']);
   DateTime get createdAt => DateTime.parse(json['createdAt']).toLocal();
+}
+
+enum NoticeCategory {
+  general('GENERAL', 'General'),
+  leave('LEAVE', 'Leave'),
+  holiday('HOLIDAY', 'Holiday'),
+  urgent('URGENT', 'Urgent');
+
+  const NoticeCategory(this.api, this.label);
+  final String api;
+  final String label;
+  static NoticeCategory parse(String? v) => NoticeCategory.values.firstWhere((c) => c.api == v, orElse: () => NoticeCategory.general);
+}
+
+/// Announcement from the Main Admin on the notice board.
+class Notice {
+  Notice(this.json);
+  final Map<String, dynamic> json;
+  String get id => json['id'];
+  String get title => json['title'] ?? '';
+  String get body => json['body'] ?? '';
+  NoticeCategory get category => NoticeCategory.parse(json['category']);
+  bool get pinned => json['pinned'] == true;
+  bool get read => json['read'] == true;
+  bool get expired => json['expired'] == true;
+  /// Empty means everyone who signs in.
+  List<Role> get audience => ((json['audience'] as List?) ?? const []).map((r) => Role.parse(r as String)).toList();
+  DateTime? get expiresAt => _dt(json['expiresAt']);
+  DateTime get createdAt => DateTime.parse(json['createdAt']).toLocal();
+  String get authorName => (json['createdBy'] as Map?)?['name'] ?? 'Main Admin';
+  /// Only sent to the Main Admin.
+  int? get readCount => json['readCount'] as int?;
+  String get audienceLabel => audience.isEmpty ? 'Everyone' : audience.map((r) => r.label).join(', ');
 }
 
 class Settings {

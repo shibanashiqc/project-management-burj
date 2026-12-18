@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/demo_api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/push.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
@@ -80,6 +81,7 @@ class AuthController extends Notifier<AuthState> {
       state = const AuthState(AuthStatus.signedOut);
       return;
     }
+    await ref.read(pushProvider).stop();
     await ref.read(tokenStoreProvider).clear();
     state = const AuthState(AuthStatus.signedOut);
   }

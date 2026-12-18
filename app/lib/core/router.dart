@@ -9,6 +9,7 @@ import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/clients/clients_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/notices/notices_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/projects/project_detail_screen.dart';
 import '../features/projects/project_form_screen.dart';
@@ -66,6 +67,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, s) => _fade(s, const AccountsScreen()),
             routes: [GoRoute(path: 'invoices/:id', pageBuilder: (_, s) => _fade(s, InvoiceDetailScreen(invoiceId: s.pathParameters['id']!)))],
           ),
+          GoRoute(
+            path: '/notices',
+            pageBuilder: (_, s) => _fade(s, const NoticesScreen()),
+            routes: [GoRoute(path: ':id', pageBuilder: (_, s) => _fade(s, NoticeDetailScreen(noticeId: s.pathParameters['id']!)))],
+          ),
           GoRoute(path: '/notifications', pageBuilder: (_, s) => _fade(s, const NotificationsScreen())),
           GoRoute(path: '/settings', pageBuilder: (_, s) => _fade(s, const SettingsScreen())),
         ],
@@ -102,6 +108,7 @@ class NavItem {
 List<NavItem> navItemsFor(Role role) => [
       const NavItem('/', 'Dashboard', LucideIcons.layoutDashboard, LucideIcons.layoutDashboard),
       const NavItem('/projects', 'Projects', LucideIcons.folder, LucideIcons.folder),
+      const NavItem('/notices', 'Notices', LucideIcons.megaphone, LucideIcons.megaphone),
       if (role.canManageProjects) const NavItem('/clients', 'Clients', LucideIcons.building2, LucideIcons.building2),
       if (role.seesFinance) const NavItem('/accounts', 'Accounts', LucideIcons.wallet, LucideIcons.wallet, section: 'Finance'),
       if (role.canManageProjects) const NavItem('/users', 'Team', LucideIcons.users, LucideIcons.users, section: 'Organisation'),
@@ -120,6 +127,8 @@ String titleFor(String location) {
   if (location.startsWith('/accounts')) return 'Accounts';
   if (location.startsWith('/clients')) return 'Clients';
   if (location.startsWith('/users')) return 'Team';
+  if (location.startsWith('/notices/')) return 'Notice';
+  if (location.startsWith('/notices')) return 'Notice board';
   if (location.startsWith('/notifications')) return 'Alerts';
   if (location.startsWith('/settings')) return 'Settings';
   return '';

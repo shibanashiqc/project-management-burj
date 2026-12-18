@@ -5,6 +5,7 @@ import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { NotificationSchedulerService } from '../src/notifications/notification-scheduler.service';
+import { PushService } from '../src/notifications/push.service';
 import { setupApp } from '../src/setup-app';
 
 const PASSWORD = 'Passw0rd!';
@@ -229,6 +230,89 @@ describe('Project management API (e2e)', () => {
       expect(thisMonth.received).toBe(4000);
       const sup = await api().get('/api/dashboard').set(as('sup')).expect(200);
       expect(sup.body.finance).toBeUndefined();
+    });
+  });
+
+  describe('notice board', () => {
+    const pushed: { userIds: string[]; title: string; data?: Record<string, string> }[] = [];
+
+    beforeAll(() => {
+      const push = app.get(PushService);
+      jest.spyOn(push, 'sendToUsers').mockImplementation(async (userIds, msg) => {
+        pushed.push({ userIds, title: msg.title, data: msg.data });
+        return userIds.length;
+      });
+    });
+
+    it('only the Main Admin posts notices', async () => {
+      await api().post('/api/notices').set(as('pm')).send({ title: 'Hi', body: 'x' }).expect(403);
+      await api().post('/api/notices').set(as('admin')).send({ title: 'Bad', body: 'x', audience: ['EMPLOYEE'] }).expect(400);
+      await api().post('/api/notices').set(as('admin')).send({ title: 'Old', body: 'x', expiresAt: new Date(Date.now() - DAY).toISOString() }).expect(400);
+    });
+
+    it('sends a notice to everyone instantly, with an alert and a push', async () => {
+      pushed.length = 0;
+      const res = await api().post('/api/notices').set(as('admin')).send({
+        title: 'Office closed on National Day', body: 'The office and all sites are closed on 2 and 3 December.', category: 'HOLIDAY', pinned: true,
+      }).expect(201);
+      ids.notice = res.body.id;
+      expect(res.body.sentTo).toBe(4); // pm, sup, sup2, acc
+      expect(pushed).toHaveLength(1);
+      expect(pushed[0].userIds.sort()).toEqual([ids.pm, ids.sup, ids.sup2, ids.acc].sort());
+      expect(pushed[0].title).toBe('Holiday notice: Office closed on National Day');
+      expect(pushed[0].data).toMatchObject({ type: 'NOTICE', noticeId: ids.notice });
+
+      const supAlerts = await api().get('/api/notifications?unread=true').set(as('sup')).expect(200);
+      expect(supAlerts.body.find((n: any) => n.noticeId === ids.notice)).toBeTruthy();
+      expect((await api().get('/api/notices/unread-count').set(as('sup')).expect(200)).body.count).toBe(1);
+    });
+
+    it('targets roles and hides notices from everyone else', async () => {
+      const res = await api().post('/api/notices').set(as('admin')).send({ title: 'Supervisors: leave plan', body: 'Send leave requests by Friday.', category: 'LEAVE', audience: ['SUPERVISOR'] }).expect(201);
+      ids.supNotice = res.body.id;
+      expect(res.body.sentTo).toBe(2);
+      const acc = await api().get('/api/notices').set(as('acc')).expect(200);
+      expect(acc.body.map((n: any) => n.id)).toEqual([ids.notice]);
+      await api().get(`/api/notices/${ids.supNotice}`).set(as('acc')).expect(404);
+      const sup = await api().get('/api/notices').set(as('sup')).expect(200);
+      expect(sup.body[0].id).toBe(ids.notice); // pinned first
+      expect(sup.body.map((n: any) => n.id)).toContain(ids.supNotice);
+    });
+
+    it('tracks who has read a notice', async () => {
+      await api().post(`/api/notices/${ids.notice}/read`).set(as('sup')).expect(200);
+      expect((await api().get('/api/notices/unread-count').set(as('sup')).expect(200)).body.count).toBe(1);
+      const alerts = await api().get('/api/notifications').set(as('sup')).expect(200);
+      expect(alerts.body.find((n: any) => n.noticeId === ids.notice).read).toBe(true);
+      const readers = await api().get(`/api/notices/${ids.notice}/readers`).set(as('admin')).expect(200);
+      expect(readers.body).toMatchObject({ total: 4, read: 1 });
+      expect(readers.body.people[0]).toMatchObject({ userId: ids.sup });
+      await api().get(`/api/notices/${ids.notice}/readers`).set(as('pm')).expect(403);
+      const list = await api().get('/api/notices').set(as('admin')).expect(200);
+      expect(list.body.find((n: any) => n.id === ids.notice).readCount).toBe(1);
+    });
+
+    it('edits, expires and deletes notices', async () => {
+      await api().patch(`/api/notices/${ids.supNotice}`).set(as('pm')).send({ pinned: true }).expect(403);
+      const edited = await api().patch(`/api/notices/${ids.supNotice}`).set(as('admin')).send({ title: 'Supervisors: leave plan (updated)' }).expect(200);
+      expect(edited.body.title).toBe('Supervisors: leave plan (updated)');
+      await prisma.notice.update({ where: { id: ids.supNotice }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      expect((await api().get('/api/notices').set(as('sup')).expect(200)).body.map((n: any) => n.id)).not.toContain(ids.supNotice);
+      const all = await api().get('/api/notices?includeExpired=true').set(as('admin')).expect(200);
+      expect(all.body.find((n: any) => n.id === ids.supNotice).expired).toBe(true);
+      await api().delete(`/api/notices/${ids.supNotice}`).set(as('admin')).expect(200);
+      await api().get(`/api/notices/${ids.supNotice}`).set(as('admin')).expect(404);
+    });
+
+    it('registers devices for push and moves a token to the latest user', async () => {
+      const token = 'fcm-token-' + 'x'.repeat(40);
+      await api().post('/api/devices').set(as('sup')).send({ token, platform: 'android' }).expect(200);
+      await api().post('/api/devices').set(as('acc')).send({ token, platform: 'android' }).expect(200);
+      expect((await prisma.deviceToken.findUnique({ where: { token } }))?.userId).toBe(ids.acc);
+      await api().post('/api/devices').set(as('acc')).send({ token, platform: 'blackberry' }).expect(400);
+      expect((await api().get('/api/devices/push-status').set(as('acc')).expect(200)).body.enabled).toBe(false);
+      await api().post('/api/devices/unregister').set(as('acc')).send({ token }).expect(200);
+      expect(await prisma.deviceToken.count()).toBe(0);
     });
   });
 

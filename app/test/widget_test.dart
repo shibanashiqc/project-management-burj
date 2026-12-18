@@ -17,6 +17,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {required String role, String? toke
     'GET /settings': (_) => settingsJson,
     'GET /dashboard': (_) => dashboardJson(finance: role != 'SUPERVISOR'),
     'GET /notifications/unread-count': (_) => {'count': 2},
+    'GET /notices/unread-count': (_) => {'count': 1},
     'GET /projects': (_) => [projectJson(withMoney: role != 'SUPERVISOR')],
     'GET /projects/p1': (_) => projectJson(supervisorId: role == 'SUPERVISOR' ? 'u1' : 'sup1', withMoney: role != 'SUPERVISOR'),
     'GET /projects/p1/tasks': (_) => [
@@ -164,6 +165,59 @@ void main() {
     expect(find.text('Worker One'), findsOneWidget);
   });
 
+  testWidgets('Main Admin posts a leave notice to supervisors', (tester) async {
+    Object? sent;
+    final api = await pumpApp(tester, role: 'ADMIN', extra: {
+      'GET /notices': (_) => [],
+      'POST /notices': (b) {
+        sent = b;
+        return {'id': 'n1', 'sentTo': 3};
+      },
+    });
+    await tester.tap(find.text('Notices').first);
+    await tester.pumpAndSettle();
+    expect(find.text('No notices yet'), findsOneWidget);
+
+    await tester.tap(find.text('Post notice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send notice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Title is required'), findsOneWidget);
+
+    await tester.tap(find.text('Leave'));
+    await tester.tap(find.text('Site Supervisor'));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Eid leave');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Sites closed from 20 to 23 March.');
+    await tester.tap(find.text('Send notice'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, contains('POST /notices'));
+    expect(sent, {'title': 'Eid leave', 'body': 'Sites closed from 20 to 23 March.', 'category': 'LEAVE', 'pinned': false, 'audience': ['SUPERVISOR']});
+    expect(find.text('Notice sent to 3 people'), findsOneWidget);
+  });
+
+  testWidgets('staff read notices but cannot post them', (tester) async {
+    final notice = {
+      'id': 'n1', 'title': 'Office closed on Friday', 'body': 'The office is closed for maintenance.', 'category': 'HOLIDAY', 'pinned': true,
+      'audience': [], 'read': false, 'expired': false, 'createdAt': '2026-12-14T08:00:00.000Z', 'createdBy': {'id': 'a1', 'name': 'Aisha'},
+    };
+    final api = await pumpApp(tester, role: 'SUPERVISOR', extra: {
+      'GET /notices': (_) => [notice],
+      'GET /notices/n1': (_) => notice,
+      'POST /notices/n1/read': (_) => {'success': true},
+      'GET /notifications': (_) => [],
+    });
+    await tester.tap(find.text('Notices').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Post notice'), findsNothing);
+    expect(find.text('New'), findsOneWidget);
+    await tester.tap(find.text('Office closed on Friday'));
+    await tester.pumpAndSettle();
+    expect(find.text('The office is closed for maintenance.'), findsOneWidget);
+    expect(api.calls, contains('POST /notices/n1/read'));
+    expect(find.text('Edit'), findsNothing);
+  });
+
   testWidgets('demo mode works without a server for every role', (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -180,7 +234,7 @@ void main() {
     expect(find.textContaining(RegExp(r'^Good (morning|afternoon|evening), Aisha$')), findsOneWidget);
     expect(find.text('Demo mode · Exit'), findsOneWidget);
 
-    for (final page in ['Projects', 'Clients', 'Accounts', 'Team', 'Alerts', 'Settings']) {
+    for (final page in ['Projects', 'Notices', 'Clients', 'Accounts', 'Team', 'Alerts', 'Settings']) {
       await tester.tap(find.text(page).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: page);

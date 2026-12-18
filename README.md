@@ -34,6 +34,41 @@ Automatic alerts run daily at 07:00 (Asia/Dubai): project starting soon, deadlin
 materials pending, completion certificate pending, invoice submission pending, payment due, overdue payments,
 retention dates and automatic archiving.
 
+### Notice board and push alerts
+
+The Main Admin posts notices (General, Leave, Holiday, Urgent) from **Notices > Post notice**. Each notice can
+go to everyone or only to some roles, can be pinned, and can be removed from the board after a date. Everyone
+in the audience gets it straight away as an alert, and the admin sees who has read it ("Seen by 3 of 8").
+Editing a notice does not send a new alert.
+
+Every alert (notices and the daily automatic alerts) also pops up on the device:
+
+- **Android:** real push through Firebase Cloud Messaging, so it arrives even when the app is closed.
+  Needs the Firebase setup below. Without it, Android alerts pop up only while the app is running.
+- **Windows:** a Windows notification while the app is open or minimised (the app checks every 30 seconds).
+
+#### Firebase setup (one time)
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project.
+2. Add an **Android** app with package name `com.burjsydney.burj_pm` and download `google-services.json`.
+3. In **Project settings > Cloud Messaging**, check that *Firebase Cloud Messaging API (V1)* is enabled.
+4. **Server:** in **Project settings > Service accounts**, click *Generate new private key*. Put the whole JSON
+   (or its base64) in `FCM_SERVICE_ACCOUNT` in the server `.env`, or its path in `FCM_SERVICE_ACCOUNT_FILE`,
+   and restart the API. The log says `Push notifications enabled for Firebase project ...`. Keep this file
+   secret: never commit it.
+5. **App:** the values from `google-services.json` are already in `app/lib/core/firebase_config.dart`
+   (they ship inside every app, so they are not secret). To point a build at another Firebase project, add these
+   GitHub repository *variables* (Settings > Secrets and variables > Actions > Variables), which take priority:
+
+   | Variable | Value in google-services.json |
+   | --- | --- |
+   | `FIREBASE_API_KEY` | `client[0].api_key[0].current_key` |
+   | `FIREBASE_APP_ID` | `client[0].client_info.mobilesdk_app_id` |
+   | `FIREBASE_SENDER_ID` | `project_info.project_number` |
+   | `FIREBASE_PROJECT_ID` | `project_info.project_id` |
+
+   For a local build pass the same values with `--dart-define=FIREBASE_API_KEY=...` and so on.
+
 ## Backend quick start
 
 Needs Node.js 20+ and PostgreSQL 14+.
