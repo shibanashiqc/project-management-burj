@@ -106,3 +106,19 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Ship the Microsoft Visual C++ runtime (vcruntime140.dll, vcruntime140_1.dll,
+# msvcp140.dll and friends) next to the executable, so the app runs on PCs
+# that don't have the Visual C++ Redistributable installed. The DLLs come from
+# the MSVC redist folder of the compiler doing the build. The Universal CRT is
+# part of Windows 10 and 11, so it is not copied.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+include(InstallRequiredSystemLibraries)
+if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
+  install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+else()
+  message(WARNING "Visual C++ runtime DLLs not found; the build will need the VC++ Redistributable on the target PC.")
+endif()
