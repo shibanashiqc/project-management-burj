@@ -316,6 +316,20 @@ describe('Project management API (e2e)', () => {
     });
   });
 
+  it('runs the daily checks from a cron job only with the cron key', async () => {
+    await api().post('/api/notifications/cron').expect(403);
+    await api().post('/api/notifications/cron').set('X-Cron-Key', 'wrong-key-here').expect(403);
+    const res = await api().post('/api/notifications/cron').set('X-Cron-Key', 'test-cron-key').expect(200);
+    expect(typeof res.body.created).toBe('number');
+  });
+
+  it('searches case-insensitively', async () => {
+    const lower = await api().get('/api/clients?search=acme').set(as('admin')).expect(200);
+    const upper = await api().get('/api/clients?search=ACME').set(as('admin')).expect(200);
+    expect(JSON.stringify(lower.body)).toEqual(JSON.stringify(upper.body));
+    expect(JSON.stringify(lower.body)).toContain('Acme LLC');
+  });
+
   it('deactivated users can no longer use their token', async () => {
     await api().delete(`/api/users/${ids.sup2}`).set(as('admin')).expect(200);
     await api().get('/api/projects').set(as('sup2')).expect(401);

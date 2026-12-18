@@ -1,18 +1,20 @@
-# Runs the API and PostgreSQL. Copy backend/.env.example to .env at the repo root and fill in the secrets.
+# Runs the API and MariaDB (MySQL compatible, same engine family as Hostinger's databases). Copy backend/.env.example to .env at the repo root and fill in the secrets.
 services:
   db:
-    image: postgres:16-alpine
+    image: mariadb:11
     restart: unless-stopped
     environment:
-      POSTGRES_USER: burj
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: burj_pm
+      MARIADB_USER: burj
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
+      MARIADB_DATABASE: burj_pm
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U burj -d burj_pm"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
-      retries: 10
+      retries: 20
 
   api:
     build: ./backend
@@ -21,7 +23,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://burj:${POSTGRES_PASSWORD}@db:5432/burj_pm?schema=public
+      DATABASE_URL: mysql://burj:${DB_PASSWORD}@db:3306/burj_pm
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       UPLOAD_DIR: /app/uploads
@@ -29,11 +31,12 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      CRON_SECRET: ${CRON_SECRET:-}
     ports:
       - "3000:3000"
     volumes:
       - uploads:/app/uploads
 
 volumes:
-  pgdata:
+  dbdata:
   uploads:

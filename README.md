@@ -5,7 +5,7 @@ clients, projects, planning, site execution, accounts, profit and automatic aler
 
 | Part | Tech | Folder |
 | --- | --- | --- |
-| API | Node.js, NestJS, TypeScript, PostgreSQL (Prisma) | `backend/` |
+| API | Node.js, NestJS, TypeScript, MySQL / MariaDB (Prisma) | `backend/` |
 | Android and Windows apps | Flutter (one codebase) | `app/` |
 
 ## Login roles
@@ -71,7 +71,7 @@ Every alert (notices and the daily automatic alerts) also pops up on the device:
 
 ## Backend quick start
 
-Needs Node.js 20+ and PostgreSQL 14+.
+Needs Node.js 20+ and MySQL 8+ or MariaDB 10.6+.
 
 **Windows (Command Prompt)**
 ```bat
@@ -79,7 +79,7 @@ cd backend
 copy .env.example .env
 :: Make a JWT secret and paste it into .env as JWT_SECRET
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-:: Edit .env: DATABASE_URL (your PostgreSQL user/password), JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+:: Edit .env: DATABASE_URL (your MySQL user/password), JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 npm ci
 npx prisma migrate deploy
 npm run seed
@@ -102,12 +102,19 @@ set `SEED_DEMO=true` in `.env` before seeding (demo users share the admin passwo
 
 If `npm run seed` says `@prisma/client` has no exported member, run `npx prisma generate` once and retry.
 
-Tests: `npm test` (unit) and `npm run test:e2e` (needs a PostgreSQL database named `*_test`, see `TEST_DATABASE_URL`).
+Tests: `npm test` (unit) and `npm run test:e2e` (needs a MySQL/MariaDB database named `*_test`, see `TEST_DATABASE_URL`).
+
+### Production on shared hosting (Hostinger Node.js app)
+
+See [backend/DEPLOY-HOSTINGER.md](backend/DEPLOY-HOSTINGER.md). Short version: root directory `backend`,
+build command `npm run build`, output directory `dist`, entry file `main.js`, plus the environment variables
+listed there. On start the API applies pending migrations, creates the Main Admin (when `ADMIN_PASSWORD` is set)
+and creates the upload folder, so no SSH commands are needed.
 
 ### Production with Docker
 
 ```bash
-# .env at the repo root: POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+# .env at the repo root: DB_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 docker compose up -d --build
 ```
 

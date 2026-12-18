@@ -18,7 +18,7 @@ export class AccountsService {
       where: {
         ...(q.projectId ? { projectId: q.projectId } : {}),
         ...(q.paymentStatus ? { paymentStatus: q.paymentStatus } : {}),
-        ...(q.search ? { OR: [{ invoiceNumber: { contains: q.search, mode: 'insensitive' } }, { companyName: { contains: q.search, mode: 'insensitive' } }] } : {}),
+        ...(q.search ? { OR: [{ invoiceNumber: { contains: q.search } }, { companyName: { contains: q.search } }] } : {}),
       },
       orderBy: { invoiceDate: 'desc' },
       include: { project: { select: { id: true, code: true, name: true } } },
