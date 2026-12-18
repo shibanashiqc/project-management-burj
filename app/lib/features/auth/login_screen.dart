@@ -213,7 +213,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ]),
                   ),
                 const Spacer(),
-                Text('Built by rdrtechnology', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                Text('Built by RDR Technology', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
               ]),
             ),
           ),
