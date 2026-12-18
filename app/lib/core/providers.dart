@@ -1,0 +1,64 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../features/auth/auth_controller.dart';
+import 'api_client.dart';
+import 'demo_api.dart';
+import 'models.dart';
+
+/// Overridden in main() once SharedPreferences has loaded.
+final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
+
+const defaultServerUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
+
+class ServerUrlNotifier extends Notifier<String> {
+  static const _key = 'server_url';
+  @override
+  String build() => ref.read(sharedPrefsProvider).getString(_key) ?? defaultServerUrl;
+
+  Future<void> set(String url) async {
+    await ref.read(sharedPrefsProvider).setString(_key, url.trim());
+    state = url.trim();
+  }
+}
+
+final serverUrlProvider = NotifierProvider<ServerUrlNotifier, String>(ServerUrlNotifier.new);
+
+typedef ApiFactory = ApiClient Function({String? token, void Function()? onUnauthorized});
+
+/// Role being explored in demo mode, or null when signed in to a real server.
+class DemoRoleNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? role) => state = role;
+}
+
+final demoRoleProvider = NotifierProvider<DemoRoleNotifier, String?>(DemoRoleNotifier.new);
+
+/// Builds API clients for the configured server, or the offline demo data.
+/// Overridden in tests.
+final apiFactoryProvider = Provider<ApiFactory>((ref) {
+  final url = ref.watch(serverUrlProvider);
+  final demo = ref.watch(demoRoleProvider);
+  if (demo != null) return ({String? token, void Function()? onUnauthorized}) => DemoApi(role: demo);
+  return ({String? token, void Function()? onUnauthorized}) => ApiClient(baseUrl: url, token: token, onUnauthorized: onUnauthorized);
+});
+
+final apiProvider = Provider<ApiClient>((ref) {
+  final token = ref.watch(authControllerProvider.select((s) => s.token));
+  return ref.watch(apiFactoryProvider)(
+    token: token,
+    onUnauthorized: () => ref.read(authControllerProvider.notifier).logout(),
+  );
+});
+
+/// The signed-in user. Only read this below the login gate. While signing
+/// out, screens still on the way out get an empty placeholder user.
+final currentUserProvider = Provider<AppUser>(
+  (ref) => ref.watch(authControllerProvider).user ?? AppUser(id: '', name: '', role: Role.employee),
+);
+
+final settingsProvider = FutureProvider<Settings>((ref) async {
+  final api = ref.watch(apiProvider);
+  return Settings(await api.get<Map<String, dynamic>>('/settings'));
+});

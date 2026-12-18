@@ -1,0 +1,435 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// ADMIN = Main Admin. EMPLOYEE = site worker record without app login.
+enum Role {
+  ADMIN
+  MANAGER
+  SUPERVISOR
+  ACCOUNTS
+  EMPLOYEE
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum ProjectStatus {
+  PLANNED
+  ONGOING
+  ON_HOLD
+  COMPLETED
+  CLOSED
+  ARCHIVED
+}
+
+enum WorkCategory {
+  GRP_PRODUCTS
+  FABRICATION
+  FENCING
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum AttachmentCategory {
+  LPO
+  QUOTATION
+  SCOPE_OF_WORK
+  DRAWING
+  PHOTO
+  DOCUMENT
+  BEFORE_PHOTO
+  FINAL_PHOTO
+  DAILY_REPORT
+  PURCHASE_BILL
+  COMPLETION_CERTIFICATE
+  INVOICE
+}
+
+enum SnagStatus {
+  OPEN
+  RESOLVED
+}
+
+enum ExpenseCategory {
+  MATERIAL
+  LABOUR
+  TRANSPORTATION
+  EQUIPMENT_RENTAL
+  OTHER
+}
+
+enum PaymentStatus {
+  NOT_RECEIVED
+  PARTIAL
+  RECEIVED
+}
+
+enum NotificationType {
+  PROJECT_STARTING_SOON
+  DEADLINE_APPROACHING
+  PROJECT_OVERDUE
+  MATERIALS_PENDING
+  COMPLETION_CERTIFICATE_PENDING
+  INVOICE_SUBMISSION_PENDING
+  PAYMENT_DUE
+  PAYMENT_OVERDUE
+  RETENTION_DUE
+  PROJECT_ARCHIVED
+  TASK_ASSIGNED
+  PROJECT_ASSIGNED
+  NOTICE
+}
+
+enum NoticeCategory {
+  GENERAL
+  LEAVE
+  HOLIDAY
+  URGENT
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String?  @unique
+  phone        String?
+  designation  String?
+  role         Role     @default(EMPLOYEE)
+  passwordHash String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  supervisedProjects Project[]       @relation("ProjectSupervisor")
+  approvedProjects   Project[]       @relation("ProjectApprover")
+  memberships        ProjectMember[]
+  tasks              Task[]
+  dailyReports       DailyReport[]
+  notifications      Notification[]
+  attachments        Attachment[]
+  notices            Notice[]        @relation("NoticeAuthor")
+  noticeReads        NoticeRead[]
+  devices            DeviceToken[]
+}
+
+model Client {
+  id            String    @id @default(uuid())
+  companyName   String
+  address       String?
+  trn           String?
+  peppolId      String?
+  contactPerson String?
+  contactNumber String?
+  email         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  projects      Project[]
+}
+
+model Project {
+  id                     String        @id @default(uuid())
+  code                   String        @unique
+  name                   String
+  objectives             String?
+  clientId               String
+  client                 Client        @relation(fields: [clientId], references: [id])
+  lpoNumber              String?
+  lpoDate                DateTime?
+  quotationNumber        String?
+  location               String?
+  mapsLink               String?
+  siteContactPerson      String?
+  siteContactNumber      String?
+  advanceReceived        Boolean       @default(false)
+  advanceAmount          Decimal?      @db.Decimal(14, 2)
+  advancePaymentMode     String?
+  advanceReceivedDate    DateTime?
+  contractValue          Decimal?      @db.Decimal(14, 2)
+  workCategory           WorkCategory?
+  workSubCategory        String?
+  scopeOfWork            String?
+  remarks                String?
+
+  supervisorId           String?
+  supervisor             User?         @relation("ProjectSupervisor", fields: [supervisorId], references: [id])
+  priority               Priority      @default(MEDIUM)
+  startDate              DateTime?
+  expectedCompletionDate DateTime?
+  assignmentRemarks      String?
+
+  status                 ProjectStatus @default(PLANNED)
+  workStartDate          DateTime?
+  completionDate         DateTime?
+  materialsPending       Boolean       @default(false)
+  executionRemarks       String?
+
+  retentionAmount        Decimal?      @db.Decimal(14, 2)
+  retentionDueDate       DateTime?
+
+  completionVerified     Boolean       @default(false)
+  approvedById           String?
+  approvedBy             User?         @relation("ProjectApprover", fields: [approvedById], references: [id])
+  closedAt               DateTime?
+  closingRemarks         String?
+  finalReport            String?
+  improvements           String?
+  archivedAt             DateTime?
+
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  members      ProjectMember[]
+  tasks        Task[]
+  attachments  Attachment[]
+  dailyReports DailyReport[]
+  purchases    Purchase[]
+  snags        SnagItem[]
+  expenses     Expense[]
+  invoices     Invoice[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([clientId])
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@id([projectId, userId])
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  isMilestone Boolean    @default(false)
+  assigneeId  String?
+  assignee    User?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  priority    Priority   @default(MEDIUM)
+  status      TaskStatus @default(PENDING)
+  progress    Int        @default(0)
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([projectId])
+  @@index([assigneeId])
+}
+
+model Attachment {
+  id           String             @id @default(uuid())
+  projectId    String
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category     AttachmentCategory
+  fileName     String
+  mimeType     String
+  size         Int
+  storageKey   String             @unique
+  uploadedById String?
+  uploadedBy   User?              @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  dailyReportId String?
+  dailyReport  DailyReport?       @relation(fields: [dailyReportId], references: [id], onDelete: Cascade)
+  purchaseId   String?
+  purchase     Purchase?          @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  invoiceId    String?
+  invoice      Invoice?           @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime           @default(now())
+
+  @@index([projectId, category])
+}
+
+model DailyReport {
+  id              String       @id @default(uuid())
+  projectId       String
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reportDate      DateTime     @db.Date
+  authorId        String
+  author          User         @relation(fields: [authorId], references: [id])
+  workDone        String
+  progressPercent Int          @default(0)
+  employeesWorked Int          @default(0)
+  workingHours    Decimal      @default(0) @db.Decimal(5, 2)
+  remarks         String?
+  createdAt       DateTime     @default(now())
+  attachments     Attachment[]
+
+  @@unique([projectId, reportDate])
+}
+
+model Purchase {
+  id           String       @id @default(uuid())
+  projectId    String
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  purchaseDate DateTime     @db.Date
+  item         String
+  vendor       String?
+  billNumber   String?
+  amount       Decimal      @db.Decimal(14, 2)
+  delivered    Boolean      @default(true)
+  remarks      String?
+  createdAt    DateTime     @default(now())
+  attachments  Attachment[]
+}
+
+model SnagItem {
+  id          String     @id @default(uuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  description String
+  status      SnagStatus @default(OPEN)
+  resolvedAt  DateTime?
+  createdAt   DateTime   @default(now())
+}
+
+model Expense {
+  id          String          @id @default(uuid())
+  projectId   String
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory
+  amount      Decimal         @db.Decimal(14, 2)
+  expenseDate DateTime        @db.Date
+  description String?
+  createdAt   DateTime        @default(now())
+}
+
+model Invoice {
+  id                  String        @id @default(uuid())
+  projectId           String
+  project             Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invoiceNumber       String        @unique
+  invoiceDate         DateTime      @db.Date
+  companyName         String
+  lpoNumber           String?
+  subtotal            Decimal       @db.Decimal(14, 2)
+  vatRate             Decimal       @default(0) @db.Decimal(5, 2)
+  vatAmount           Decimal       @default(0) @db.Decimal(14, 2)
+  totalAmount         Decimal       @db.Decimal(14, 2)
+  sentDate            DateTime?     @db.Date
+  sentByMail          Boolean       @default(false)
+  sentHardCopy        Boolean       @default(false)
+  sentWhatsApp        Boolean       @default(false)
+  sentOtherRemarks    String?
+  paymentStatus       PaymentStatus @default(NOT_RECEIVED)
+  amountReceived      Decimal       @default(0) @db.Decimal(14, 2)
+  expectedPaymentDate DateTime?     @db.Date
+  followUpDate        DateTime?     @db.Date
+  remarks             String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  payments            Payment[]
+  attachments         Attachment[]
+  notifications       Notification[]
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount      Decimal  @db.Decimal(14, 2)
+  paymentDate DateTime @db.Date
+  mode        String?
+  reference   String?
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  projectId String?
+  project   Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invoiceId String?
+  invoice   Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  noticeId  String?
+  notice    Notice?          @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  dedupeKey String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, read])
+}
+
+/// Announcement from the Main Admin (leave, holidays, general news) shown on
+/// the notice board and pushed to everyone in the audience.
+model Notice {
+  id          String         @id @default(uuid())
+  title       String
+  body        String
+  category    NoticeCategory @default(GENERAL)
+  pinned      Boolean        @default(false)
+  /// Roles that receive the notice. Empty = everyone who signs in.
+  audience    Role[]         @default([])
+  expiresAt   DateTime?
+  createdById String
+  createdBy   User           @relation("NoticeAuthor", fields: [createdById], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  reads         NoticeRead[]
+  notifications Notification[]
+
+  @@index([pinned, createdAt])
+}
+
+model NoticeRead {
+  noticeId String
+  notice   Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt   DateTime @default(now())
+
+  @@id([noticeId, userId])
+}
+
+/// Firebase Cloud Messaging token of a signed-in phone or PC.
+model DeviceToken {
+  token     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Single-row company settings managed by the Main Admin.
+model Setting {
+  id                      Int      @id @default(1)
+  companyName             String   @default("Burj Sydney")
+  companyAddress          String?
+  companyTrn              String?
+  currency                String   @default("AED")
+  vatRate                 Decimal  @default(5) @db.Decimal(5, 2)
+  startingSoonDays        Int      @default(3)
+  deadlineWarningDays     Int      @default(3)
+  invoicePendingDays      Int      @default(7)
+  paymentDueDays          Int      @default(3)
+  retentionWarningDays    Int      @default(14)
+  autoArchiveAfterDays    Int      @default(30)
+  updatedAt               DateTime @updatedAt
+}
